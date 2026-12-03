@@ -95,6 +95,7 @@ export function formatEuro(value) {
 
 export function renderBudget(budget) {
   if (!budget) return `<div class="notice">Der Stand des Arbeitsbudgets kann gerade nicht angezeigt werden.</div>`;
+  if (budget.status === 'unavailable') return `<div class="notice">Die Kontostände des Finanzportals sind noch nicht angebunden oder gerade nicht erreichbar. Es werden keine Nullstände oder geschätzten Ausgaben als tatsächlicher Kontostand angezeigt.</div>`;
   const ausgaben = (budget.ausgaben || []).map((x) =>
     `<div class="row"><div><b>${escapeHTML(x.zweck)}</b><span>${escapeHTML(x.datum)}</span></div><strong>${escapeHTML(formatEuro(x.betrag))}</strong></div>`).join("");
   return `<span class="tag">Stand Arbeitsbudget · ${escapeHTML(budget.stand)}</span>
@@ -105,6 +106,8 @@ export function renderBudget(budget) {
               <div class="row"><div><b>Ausgezahlt</b><span>${budget.ausgezahlt ? `seit ${escapeHTML(budget.seit)}` : "bisher keine Auszahlung"}</span></div><strong>${escapeHTML(formatEuro(budget.ausgezahlt))}</strong></div>
               <div class="row"><div><b>Ausgegeben</b><span>seit ${escapeHTML(budget.seit)}</span></div><strong>${escapeHTML(formatEuro(budget.ausgegeben))}</strong></div>
               ${budget.geplant ? `<div class="row"><div><b>Geplant</b><span>${escapeHTML(budget.geplant)}</span></div><strong>offen</strong></div>` : ""}
+              ${Number.isFinite(budget.verfuegbar) ? `<div class="row"><div><b>Verfügbares Jahresbudget</b><span>nach bezahlten Ausgaben und Reservierungen</span></div><strong>${escapeHTML(formatEuro(budget.verfuegbar))}</strong></div>` : ''}
+              ${Number.isFinite(budget.reserviert) ? `<div class="row"><div><b>Für offene Belege reserviert</b><span>noch nicht als bezahlt verbucht</span></div><strong>${escapeHTML(formatEuro(budget.reserviert))}</strong></div>` : ''}
               ${ausgaben}
             </div>`;
 }
@@ -144,7 +147,7 @@ export function renderUeberblick({ termine, antraege, gremien, budget }, now = D
       anzahlKommissionen ? "Ausschüsse + Kommission" : "Ausschüsse",
       naechsteSitzung ? `Nächste Sitzung: ${escapeHTML(naechsteSitzung.g.name)} · ${escapeHTML(formatDay(toDate(naechsteSitzung.e.start, naechsteSitzung.e.allDay), naechsteSitzung.e.allDay))}` : ""),
     glance("#transparenz", "€", budget ? formatEuro(budget.anspruch_monat) : "–", "Arbeitsbudget pro Monat",
-      budget ? `Bisher ausgegeben: ${escapeHTML(formatEuro(budget.ausgegeben))}` : "")
+      budget?.status === 'unavailable' ? 'Kontostand noch nicht verfügbar' : budget ? `Bisher ausgegeben: ${escapeHTML(formatEuro(budget.ausgegeben))}` : "")
   ].join("\n          ");
 }
 

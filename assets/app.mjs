@@ -2,7 +2,8 @@
 // ausblenden), steuert den Antragsfilter und markiert den aktuellen Menüpunkt.
 import {
   renderCalendar, renderAntraege, renderAusschuesse, renderSprechstunde, renderUeberblick, renderBudget
-} from "./render.mjs?v=4658b31515";
+} from "./render.mjs?v=b6a175a89f";
+import { fetchTransparencyBudget } from './stadtrat-budget.mjs?v=a337d23fa3';
 
 async function loadJSON(name) {
   try {
@@ -36,9 +37,13 @@ function initAntragFilter() {
 }
 
 async function refresh() {
-  const [termine, antraege, gremien, budget] = await Promise.all([
-    loadJSON("termine.json"), loadJSON("antraege.json"), loadJSON("ausschuesse.json"), loadJSON("budget.json")
+  let [termine, antraege, gremien, budget, financeAPI] = await Promise.all([
+    loadJSON("termine.json"), loadJSON("antraege.json"), loadJSON("ausschuesse.json"), loadJSON("budget.json"), loadJSON('finance-api.json')
   ]);
+  if (financeAPI?.enabled && financeAPI.url) {
+    try { budget = await fetchTransparencyBudget(financeAPI.url); }
+    catch { budget = { ...budget, status: 'unavailable' }; }
+  }
   const now = Date.now();
   if (termine && antraege && gremien && budget) setRegion("ueberblick", renderUeberblick({ termine, antraege, gremien, budget }, now));
   if (budget) setRegion("budget", renderBudget(budget));

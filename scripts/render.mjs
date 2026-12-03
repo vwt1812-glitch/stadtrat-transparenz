@@ -8,6 +8,7 @@ process.env.TZ = "Europe/Berlin";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { createHash } from "node:crypto";
+import { fileURLToPath } from 'node:url';
 import {
   renderCalendar, renderAntraege, renderAusschuesse, renderSprechstunde, renderUeberblick, renderBudget
 } from "../assets/render.mjs";
@@ -53,6 +54,8 @@ async function versionAssets() {
   // render.mjs wird von app.mjs importiert – erst diesen Verweis aktualisieren, dann app.mjs versionieren
   const renderVersion = hash(await fs.readFile(asset("render.mjs"), "utf8"));
   let changed = await updateFile(asset("app.mjs"), (t) => setVersion(t, "render.mjs", renderVersion));
+  const budgetVersion = hash(await fs.readFile(asset('stadtrat-budget.mjs'), 'utf8'));
+  changed = await updateFile(asset('app.mjs'), text => setVersion(text, 'stadtrat-budget.mjs', budgetVersion)) || changed;
   const versions = {};
   for (const name of ["style.css", "app.mjs", "legal.css"]) versions[name] = hash(await fs.readFile(asset(name), "utf8"));
   for (const page of ["index.html", "impressum.html", "datenschutz.html"]) {
@@ -82,7 +85,7 @@ async function main() {
   if (assetsChanged) console.log("Versionsnummern von CSS/JS aktualisiert");
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   main().catch((error) => {
     console.error(error);
     process.exit(1);

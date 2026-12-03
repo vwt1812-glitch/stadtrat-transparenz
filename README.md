@@ -1,5 +1,13 @@
 # Transparenzplattform Lukas Küffner
 
+## Finanzportal-Anbindung (Entwicklungsbranch)
+
+Die Website kann das virtuelle Jahreskonto von PIRATEN & Humanisten e.V. über die öffentliche Summenschnittstelle des AG-Finanzportals anzeigen. Es werden ausschließlich Zuschuss-, Ausgaben-, Reservierungs- und verfügbare Summen sowie Kostenartensummen übernommen. Einzelbelege, Zahlungsempfänger, Bankdaten und andere Gruppenkonten gelangen nicht in diese Ansicht. Der Monatsanteil beträgt nach bestätigter AG-Aufteilung 1.000 EUR; der frühere Platzhalter 1.050 EUR wird ersetzt.
+
+`data/finance-api.json` bleibt zunächst deaktiviert. Nach Freigabe und HTTPS-Bereitstellung des Portals dort `enabled` auf `true` setzen und dessen öffentliche URL `/api/public/budget` eintragen. Im Portal wird ausschließlich das eigene Gruppenkonto mit Website-Ursprung `https://vwt1812-glitch.github.io` freigegeben. Keine privaten Portal-Endpunkte, Sitzungen, Tokens oder Bankzugangsdaten hier eintragen. Ein localhost-Portal ist für Websitebesucher nicht erreichbar. Für ein bestimmtes Jahr kann die URL `?year=2026` enthalten; ohne Parameter folgt sie dem aktuellen Jahr des Portals.
+
+Ohne Verbindung bzw. bei API-Fehlern zeigt die Seite einen Verfügbarkeitshinweis statt erfundener Nullstände. Die veröffentlichten Werte beruhen auf bestätigten Zuordnungen; unvollständige Buchhaltung bleibt ein vorläufiger Stand. `assets/stadtrat-budget.mjs` prüft das Datenschema und die Gruppierung und erzeugt eine feste, datensparsame Darstellung. Die Anbindung ist auf `puh/ag-finance-api` vorbereitet; ein Push dieses Entwicklungsbranches veröffentlicht die Website nicht.
+
 Persönliche Website als Stadtrat in Nürnberg: Schwerpunkte, Ausschüsse, Anträge, Termine und Geld.
 Läuft als statische Seite über GitHub Pages: https://vwt1812-glitch.github.io/stadtrat-transparenz/
 
