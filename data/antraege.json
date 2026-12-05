@@ -1,6 +1,6 @@
 {
   "hinweis": "Anträge und Anfragen von Lukas Küffner (PIRATEN & Humanisten) im Nürnberger Stadtrat, neueste zuerst. Quelle: Ratsinformationssystem der Stadt Nürnberg. status: offen | angenommen | teilweise | abgelehnt | nicht_uebernommen | bericht | zurueckgezogen | beantwortet",
-  "stand": "2026-12-03",
+  "stand": "2026-12-05",
   "antraege": [
     {
       "nummer": "AN/261/2026",
@@ -35,7 +35,14 @@
           "url": "https://online-service2.nuernberg.de/buergerinfo/ag0050.asp?__kagnr=2368"
         }
       ],
-      "kagnr": "2368"
+      "kagnr": "2368",
+      "beratungen": [
+        {
+          "datum": "16.12.2026",
+          "gremium": "Stadtrat",
+          "top": "13"
+        }
+      ]
     },
     {
       "nummer": "AN/134/2026",
@@ -147,6 +154,6 @@
     }
   ],
   "ris": {
-    "letzte_kagnr": 2469
+    "letzte_kagnr": 2481
   }
 }
