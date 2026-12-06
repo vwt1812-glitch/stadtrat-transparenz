@@ -1,13 +1,6 @@
 {
-  "updated": "2026-12-05T22:37:42.927Z",
+  "updated": "2026-12-06T20:50:35.807Z",
   "events": [
-    {
-      "title": "Demo Allianz gegen Rechtsextremismus",
-      "location": "Unter anderem mit Michel Friedmann",
-      "start": "2026-12-06T14:30:00.000Z",
-      "end": "2026-12-06T15:30:00.000Z",
-      "allDay": false
-    },
     {
       "title": "Kiel",
       "location": "",
@@ -27,6 +20,13 @@
       "location": "Online",
       "start": "2026-12-11T09:00:00.000Z",
       "end": "2026-12-11T10:00:00.000Z",
+      "allDay": false
+    },
+    {
+      "title": "Weihnachtsfeier NB Times",
+      "location": "",
+      "start": "2026-12-11T18:00:00.000Z",
+      "end": "2026-12-11T22:00:00.000Z",
       "allDay": false
     },
     {
