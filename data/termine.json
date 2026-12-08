@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-08T01:28:18.009Z",
+  "updated": "2026-12-08T23:36:55.608Z",
   "events": [
     {
       "title": "Kiel",
@@ -7,13 +7,6 @@
       "start": "2026-12-07",
       "end": "2026-12-11",
       "allDay": true
-    },
-    {
-      "title": "Verkündung Team Nürnberg",
-      "location": "Kunstquartier",
-      "start": "2026-12-08T16:30:00.000Z",
-      "end": "2026-12-08T17:30:00.000Z",
-      "allDay": false
     },
     {
       "title": "Rhetorikschulung",
@@ -27,6 +20,13 @@
       "location": "",
       "start": "2026-12-11T18:00:00.000Z",
       "end": "2026-12-11T22:00:00.000Z",
+      "allDay": false
+    },
+    {
+      "title": "Radio Z",
+      "location": "Aufseßplatz vorm Dario",
+      "start": "2026-12-12T12:00:00.000Z",
+      "end": "2026-12-12T15:00:00.000Z",
       "allDay": false
     },
     {
