@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-06T20:50:35.807Z",
+  "updated": "2026-12-08T01:28:18.009Z",
   "events": [
     {
       "title": "Kiel",
@@ -461,6 +461,13 @@
       "location": "Nürnberg, Rathaus, Fünferplatz 2, Großer Sitzungssaal",
       "start": "2027-12-03T13:00:00.000Z",
       "end": "2027-12-03T15:00:00.000Z",
+      "allDay": false
+    },
+    {
+      "title": "Sitzung des Personal- und Organisationsausschusses",
+      "location": "Nürnberg, Rathaus, Fünferplatz 2, Großer Sitzungssaal",
+      "start": "2027-12-07T14:00:00.000Z",
+      "end": "2027-12-07T15:00:00.000Z",
       "allDay": false
     }
   ]
