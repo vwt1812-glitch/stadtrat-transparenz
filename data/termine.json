@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-08T23:36:55.608Z",
+  "updated": "2026-12-09T23:17:52.494Z",
   "events": [
     {
       "title": "Kiel",
@@ -468,6 +468,20 @@
       "location": "Nürnberg, Rathaus, Fünferplatz 2, Großer Sitzungssaal",
       "start": "2027-12-07T14:00:00.000Z",
       "end": "2027-12-07T15:00:00.000Z",
+      "allDay": false
+    },
+    {
+      "title": "Sitzung des Werkausschusses Stadtentwässerung und Umweltanalytik Nürnberg (SUN)",
+      "location": "Nürnberg, Rathaus, Fünferplatz 2, Großer Sitzungssaal",
+      "start": "2027-12-09T08:00:00.000Z",
+      "end": "2027-12-09T08:30:00.000Z",
+      "allDay": false
+    },
+    {
+      "title": "Sitzung des Bau- und Vergabeausschusses",
+      "location": "Nürnberg, Rathaus, Fünferplatz 2, Großer Sitzungssaal",
+      "start": "2027-12-09T08:30:00.000Z",
+      "end": "2027-12-09T09:00:00.000Z",
       "allDay": false
     }
   ]
