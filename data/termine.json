@@ -1,13 +1,6 @@
 {
-  "updated": "2026-12-09T23:17:52.494Z",
+  "updated": "2026-12-11T04:36:40.751Z",
   "events": [
-    {
-      "title": "Kiel",
-      "location": "",
-      "start": "2026-12-07",
-      "end": "2026-12-11",
-      "allDay": true
-    },
     {
       "title": "Rhetorikschulung",
       "location": "Online",
@@ -79,6 +72,13 @@
       "allDay": false
     },
     {
+      "title": "Social Media Workshop | Lukas Küffner",
+      "location": "",
+      "start": "2027-01-12T09:00:00.000Z",
+      "end": "2027-01-12T12:00:00.000Z",
+      "allDay": false
+    },
+    {
       "title": "Baulust kontovers Transparenz Kriegelstein",
       "location": "Baulust e.V. Glockenhofstraße 28, 90478 Nürnberg",
       "start": "2027-01-12T18:00:00.000Z",
@@ -90,6 +90,20 @@
       "location": "großer Sitzungssaal",
       "start": "2027-01-14T08:00:00.000Z",
       "end": "2027-01-14T10:30:00.000Z",
+      "allDay": false
+    },
+    {
+      "title": "Social Media Workshop | Lukas Küffner",
+      "location": "Fünferplatz 2\nNürnberg, Deutschland",
+      "start": "2027-01-19T09:00:00.000Z",
+      "end": "2027-01-19T12:30:00.000Z",
+      "allDay": false
+    },
+    {
+      "title": "Social Media Workshop | Lukas Küffner",
+      "location": "Fünferplatz 2\n90403 Nürnberg",
+      "start": "2027-01-26T09:00:00.000Z",
+      "end": "2027-01-26T12:30:00.000Z",
       "allDay": false
     },
     {
