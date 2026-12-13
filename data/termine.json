@@ -1,20 +1,6 @@
 {
-  "updated": "2026-12-12T11:24:35.236Z",
+  "updated": "2026-12-13T03:08:51.852Z",
   "events": [
-    {
-      "title": "Radio Z",
-      "location": "Aufseßplatz vorm Dario",
-      "start": "2026-12-12T12:00:00.000Z",
-      "end": "2026-12-12T15:00:00.000Z",
-      "allDay": false
-    },
-    {
-      "title": "Mitgliederversammlung & Weihnachtsfeier P&H",
-      "location": "",
-      "start": "2026-12-12T15:00:00.000Z",
-      "end": "2026-12-12T23:00:00.000Z",
-      "allDay": false
-    },
     {
       "title": "Rhetorikschulung",
       "location": "Online",
@@ -93,6 +79,13 @@
       "allDay": false
     },
     {
+      "title": "Parteitag PdH",
+      "location": "",
+      "start": "2027-01-23",
+      "end": "2027-01-24",
+      "allDay": true
+    },
+    {
       "title": "Social Media Workshop | Lukas Küffner",
       "location": "Theresienstraße 5\nNürnberg, Deutschland",
       "start": "2027-01-26T09:00:00.000Z",
@@ -126,6 +119,13 @@
       "start": "2027-02-04T08:30:00.000Z",
       "end": "2027-02-04T09:00:00.000Z",
       "allDay": false
+    },
+    {
+      "title": "Politischer Aschermittwoch PdH",
+      "location": "",
+      "start": "2027-02-10",
+      "end": "2027-02-11",
+      "allDay": true
     },
     {
       "title": "Sitzung des Bildungsausschusses",
