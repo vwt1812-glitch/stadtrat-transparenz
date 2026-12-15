@@ -1,20 +1,6 @@
 {
-  "updated": "2026-12-15T03:40:50.399Z",
+  "updated": "2026-12-15T23:51:53.155Z",
   "events": [
-    {
-      "title": "Rhetorikschulung",
-      "location": "Online",
-      "start": "2026-12-15T10:00:00.000Z",
-      "end": "2026-12-15T11:00:00.000Z",
-      "allDay": false
-    },
-    {
-      "title": "Sitzung des Personal- und Organisationsausschusses",
-      "location": "Nürnberg, Rathaus, Fünferplatz 2, Großer Sitzungssaal",
-      "start": "2026-12-15T14:00:00.000Z",
-      "end": "2026-12-15T17:00:00.000Z",
-      "allDay": false
-    },
     {
       "title": "Sitzung des Stadtrates",
       "location": "Nürnberg, Rathaus, Fünferplatz 2, Großer Sitzungssaal",
@@ -97,13 +83,6 @@
       "location": "Theresienstraße 5\nNürnberg, Deutschland",
       "start": "2027-01-26T09:00:00.000Z",
       "end": "2027-01-26T12:30:00.000Z",
-      "allDay": false
-    },
-    {
-      "title": "Sitzung des Personal- und Organisationsausschusses",
-      "location": "Nürnberg, Rathaus, Fünferplatz 2, Großer Sitzungssaal",
-      "start": "2027-01-26T14:00:00.000Z",
-      "end": "2027-01-26T15:00:00.000Z",
       "allDay": false
     },
     {
@@ -496,6 +475,13 @@
       "location": "Nürnberg, Rathaus, Fünferplatz 2, Großer Sitzungssaal",
       "start": "2027-12-09T08:30:00.000Z",
       "end": "2027-12-09T09:00:00.000Z",
+      "allDay": false
+    },
+    {
+      "title": "Sitzung des Stadtrates",
+      "location": "Nürnberg, Rathaus, Fünferplatz 2, Großer Sitzungssaal",
+      "start": "2027-12-15T14:00:00.000Z",
+      "end": "2027-12-15T17:00:00.000Z",
       "allDay": false
     }
   ]
