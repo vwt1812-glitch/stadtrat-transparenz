@@ -1,13 +1,6 @@
 {
-  "updated": "2026-12-16T20:20:00.931Z",
+  "updated": "2026-12-17T14:38:56.290Z",
   "events": [
-    {
-      "title": "Sitzung des Werkausschusses Stadtentwässerung und Umweltanalytik Nürnberg SUN",
-      "location": "Nürnberg, Rathaus, Fünferplatz 2, Großer Sitzungssaal",
-      "start": "2026-12-17T09:00:00.000Z",
-      "end": "2026-12-17T09:30:00.000Z",
-      "allDay": false
-    },
     {
       "title": "Sitzung des Schulausschusses",
       "location": "Nürnberg, Rathaus, Fünferplatz 2, Großer Sitzungssaal",
@@ -475,6 +468,13 @@
       "location": "Nürnberg, Rathaus, Fünferplatz 2, Großer Sitzungssaal",
       "start": "2027-12-15T14:00:00.000Z",
       "end": "2027-12-15T17:00:00.000Z",
+      "allDay": false
+    },
+    {
+      "title": "Sitzung des Bildungsausschusses",
+      "location": "Nürnberg, Rathaus, Fünferplatz 2, Großer Sitzungssaal",
+      "start": "2027-12-17T08:00:00.000Z",
+      "end": "2027-12-17T11:00:00.000Z",
       "allDay": false
     }
   ]
