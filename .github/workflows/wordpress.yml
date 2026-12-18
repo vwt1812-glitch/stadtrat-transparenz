@@ -84,11 +84,24 @@ jobs:
         run: |
           cd "$STP_TEST_DIR"
           LAN_IP="$(sed -n 's/^LAN_IP=//p' .env)"
-          test "$(docker compose -p stadtrat-wp-test port proxy 80)" = "$LAN_IP:18765"
-          test -z "$(docker compose -p stadtrat-wp-test port wordpress 80 2>/dev/null || true)"
-          test -z "$(docker compose -p stadtrat-wp-test port db 3306 2>/dev/null || true)"
+          export LAN_IP
+          docker inspect --format '{{json .HostConfig.PortBindings}}' "$(docker compose -p stadtrat-wp-test ps -q proxy)" > proxy-bindings.json
+          docker inspect --format '{{json .HostConfig.PortBindings}}' "$(docker compose -p stadtrat-wp-test ps -q wordpress)" > wp-bindings.json
+          docker inspect --format '{{json .HostConfig.PortBindings}}' "$(docker compose -p stadtrat-wp-test ps -q db)" > db-bindings.json
+          python3 - <<'PYTEST'
+          import json, os
+          def bindings(file):
+              return {k:v for k,v in (json.load(open(file)) or {}).items() if v}
+          proxy = bindings('proxy-bindings.json')
+          expected = {'80/tcp':[{'HostIp':os.environ['LAN_IP'], 'HostPort':'18765'}]}
+          assert proxy == expected, proxy
+          assert not bindings('wp-bindings.json')
+          assert not bindings('db-bindings.json')
+          print('Nur private LAN-Bindung vorhanden.')
+          PYTEST
           docker compose -p stadtrat-wp-test exec -T proxy wget -qO- http://127.0.0.1/feed/stadtratsarbeit/ > feed.xml
           python3 -c 'import xml.etree.ElementTree as ET; root=ET.parse("feed.xml").getroot(); assert root.tag=="rss"; assert len(root.findall("./channel/item"))==6'
+          docker compose -p stadtrat-wp-test exec -T wordpress php -r '$c=stream_context_create(["http"=>["ignore_errors"=>true]]); file_get_contents("http://proxy/",false,$c); if (!str_contains($http_response_header[0]??"","403")) { fwrite(STDERR,"Nicht-LAN-Quelle wurde nicht gesperrt"); exit(1); } echo "Nicht-LAN-Quelle: HTTP 403\n";'
       - name: Teststack aufräumen
         if: always()
         env:

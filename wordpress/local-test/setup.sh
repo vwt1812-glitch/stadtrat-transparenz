@@ -170,6 +170,28 @@ if (!get_option("stp_local_test_ready")) {
 wp rewrite structure '/%postname%/'
 wp rewrite flush
 compose up -d proxy
+# Prüfe die vom Docker-Daemon tatsächlich gesetzten Host-Portbindungen.
+# Beim geringsten unerwarteten Binding wird der eigene Proxy gestoppt.
+proxy_bindings="$("${DOCKER[@]}" inspect --format '{{json .HostConfig.PortBindings}}' "$(compose ps -q proxy)")"
+wp_bindings="$("${DOCKER[@]}" inspect --format '{{json .HostConfig.PortBindings}}' "$(compose ps -q wordpress)")"
+db_bindings="$("${DOCKER[@]}" inspect --format '{{json .HostConfig.PortBindings}}' "$(compose ps -q db)")"
+if ! PROXY_BINDINGS="$proxy_bindings" WP_BINDINGS="$wp_bindings" DB_BINDINGS="$db_bindings" LAN_IP="$LAN_IP" HOST_PORT="$HOST_PORT" python3 - <<'PYBIND'
+import os,json
+proxy=json.loads(os.environ["PROXY_BINDINGS"]) or {}
+wp=json.loads(os.environ["WP_BINDINGS"]) or {}
+db=json.loads(os.environ["DB_BINDINGS"]) or {}
+expected={"80/tcp":[{"HostIp":os.environ["LAN_IP"],"HostPort":os.environ["HOST_PORT"]}]}
+# Unveröffentlichte EXPOSE-Ports können als null oder leere Liste vorkommen.
+published=lambda ports: {key: value for key,value in ports.items() if value}
+assert published(proxy)==expected, f"Unerwartete Proxy-Portbindungen: {published(proxy)}"
+assert not published(wp), f"Unerwartete WordPress-Portbindungen: {published(wp)}"
+assert not published(db), f"Unerwartete DB-Portbindungen: {published(db)}"
+print("Portbindung geprüft: Nur private LAN-IPv4 des Proxys.")
+PYBIND
+then
+    compose stop proxy
+    fail "Portbindung nicht korrekt; Testproxy gestoppt."
+fi
 compose exec -T proxy nginx -t
 # Prüfen, ob WordPress hinter dem LAN-Proxy einen gültigen RSS-Feed liefert.
 # Proxy-Loopback ist nur innerhalb des Containers zugelassen.
