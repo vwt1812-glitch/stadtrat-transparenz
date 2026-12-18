@@ -102,6 +102,23 @@ jobs:
           docker compose -p stadtrat-wp-test exec -T proxy wget -qO- http://127.0.0.1/feed/stadtratsarbeit/ > feed.xml
           python3 -c 'import xml.etree.ElementTree as ET; root=ET.parse("feed.xml").getroot(); assert root.tag=="rss"; assert len(root.findall("./channel/item"))==6'
           docker compose -p stadtrat-wp-test exec -T wordpress php -r '$c=stream_context_create(["http"=>["ignore_errors"=>true]]); file_get_contents("http://proxy/",false,$c); if (!str_contains($http_response_header[0]??"","403")) { fwrite(STDERR,"Nicht-LAN-Quelle wurde nicht gesperrt"); exit(1); } echo "Nicht-LAN-Quelle: HTTP 403\n";'
+      - name: Besucheransicht im Browser prüfen
+        env:
+          STP_TEST_DIR: ${{ runner.temp }}/stadtrat-wordpress-test
+          STP_BROWSER_ARTIFACTS: ${{ runner.temp }}/stadtrat-browser
+        run: |
+          python3 -m venv "$RUNNER_TEMP/stp-browser-venv"
+          source "$RUNNER_TEMP/stp-browser-venv/bin/activate"
+          pip install 'playwright==1.51.0'
+          if ! command -v google-chrome && ! command -v google-chrome-stable; then python -m playwright install --with-deps chromium; fi
+          export STP_TEST_URL="http://$(sed -n 's/^LAN_IP=//p' "$STP_TEST_DIR/.env"):18765"
+          python wordpress/tests/browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stadtrat-design-vorschau
+          path: ${{ runner.temp }}/stadtrat-browser
+          if-no-files-found: ignore
       - name: Teststack aufräumen
         if: always()
         env:

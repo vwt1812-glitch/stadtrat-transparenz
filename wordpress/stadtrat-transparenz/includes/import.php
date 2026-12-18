@@ -195,7 +195,7 @@ function stp_image_seed() {
 }
 function stp_home_blocks() {
     $id = stp_image_seed();
-    $portrait = $id ? '<!-- wp:image '.wp_json_encode(['id'=>$id,'sizeSlug'=>'medium','linkDestination'=>'none']).' --><figure class="wp-block-image size-medium"><img src="'.esc_url(wp_get_attachment_image_url($id,'medium') ?: wp_get_attachment_url($id)).'" alt="Lukas Küffner" class="wp-image-'.(int)$id.'"/></figure><!-- /wp:image -->' : '';
+    $portrait = $id ? '<!-- wp:image '.wp_json_encode(['id'=>$id,'sizeSlug'=>'medium_large','linkDestination'=>'none']).' --><figure class="wp-block-image size-medium_large"><img src="'.esc_url(wp_get_attachment_image_url($id,'medium_large') ?: wp_get_attachment_url($id)).'" alt="Lukas Küffner" class="wp-image-'.(int)$id.'"/></figure><!-- /wp:image -->' : '';
     $profile = stp_group($portrait.stp_heading('Lukas Küffner',2).stp_paragraph('Stadtrat seit Mai 2026 · PIRATEN & Humanisten').
         stp_paragraph('Ich setze mich für digitale Transparenz, Bürgerrechte, Mitbestimmung, Open Source und eine soziale, ökologische Stadtpolitik ein.').
         '<!-- wp:paragraph --><p><a href="mailto:Lukas.kueffner@piraten-und-humanisten.de">E-Mail</a> · <a href="tel:+4915678363792">01567 8363792</a> · <a href="https://piraten-partei.social/@vwt1812" rel="me">Mastodon</a> · <a href="https://x.com/vwt1812">X</a> · <a href="https://instagram.com/vwt1812">Instagram</a> · <a href="https://bsky.app/profile/vwt1812.bsky.social">Bluesky</a></p><!-- /wp:paragraph -->', '', 'stp-profile');

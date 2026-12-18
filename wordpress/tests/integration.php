@@ -12,6 +12,16 @@ stp_test(count(stp_posts('stp_antrag'))===6,'Sechs Bestandsanträge');
 stp_test(count(stp_posts('stp_gremium'))===6,'Sechs Gremien');
 stp_test(get_option('page_on_front')===$front,'Keine Startseitenumschaltung');
 stp_test(get_post_status(get_option('stp_portal_page'))==='draft','Startseite ist Entwurf');
+$portal = (int)get_option('stp_portal_page');
+$original_blocks = get_post_field('post_content',$portal);
+stp_test(stp_portal_id()===0,'Portalentwurf aktiviert kein Layout für andere Seiten');
+wp_update_post(['ID'=>$portal,'post_status'=>'publish']);
+stp_test(stp_portal_id()===$portal,'Veröffentlichtes Portal aktiviert konsistentes Layout');
+update_post_meta($portal,'_wp_page_template','default');
+stp_test(stp_portal_id()===0,'Standard-Theme deaktiviert eigenes Layout auch für Einzelansichten');
+update_post_meta($portal,'_wp_page_template','stp-portal.php');
+wp_update_post(['ID'=>$portal,'post_status'=>'draft']);
+stp_test(get_post_field('post_content',$portal)===$original_blocks,'Blockinhalte bleiben beim Layoutwechsel unverändert');
 $feed = stp_public_items()->get_data();
 stp_test($feed['schema_version']===2 && count($feed['items'])===6,'Allgemeine Schnittstelle zeigt sechs öffentliche Anträge');
 stp_test(!isset(stp_fields('stp_antrag')['teilen']) && stp_fields('stp_bericht')===[], 'Keine Vereins-Freigabe auf der Mandatsinstallation');
@@ -86,4 +96,10 @@ stp_test($calendar['events'][0]['title']==='Interner Termin' && $calendar['event
 foreach (['antraege','ausschuesse','termine','budget','ueberblick','berichte','sprechstunde'] as $shortcode) {
     stp_test(strpos(do_shortcode('[stadtrat_'.$shortcode.']'),'stp-widget')!==false,'Shortcode '.$shortcode.' rendert');
 }
+$original_budget = get_option('stp_budget');
+$b = stp_budget(); $b['ausgezahlt']=100000;
+update_option('stp_budget',$b);
+stp_test(strpos(stp_render_budget(),'<progress max="100000"')!==false,'Budget-Fortschritt basiert auf Auszahlungen');
+update_option('stp_budget',$original_budget);
+stp_test(strpos(stp_render_antraege(),'stp-status-')!==false,'Antragsstatus als verständliche Textkennzeichnung');
 echo "ALLE TESTS BESTANDEN\n";

@@ -128,7 +128,7 @@ function stp_render_antraege() {
     $counts = array_fill_keys(array_keys($groups),0);
     $counts['alle'] = count($posts);
     foreach ($posts as $post) $counts[stp_group_status(stp_status(stp_meta($post->ID,'status')))]++;
-    $out = '<p><strong>'.count($posts).' Anträge und Anfragen</strong></p><div class="stp-filter" role="group" aria-label="Statusfilter" hidden>';
+    $out = '<div class="stp-filter" role="group" aria-label="Statusfilter" hidden>';
     foreach ($groups as $key=>$label) if ($counts[$key]) $out .= '<button type="button" data-stp-filter="'.esc_attr($key).'" aria-pressed="'.($key==='alle'?'true':'false').'">'.esc_html($label).' ('.$counts[$key].')</button>';
     $out .= '</div>';
     foreach ($posts as $post) {
@@ -146,7 +146,9 @@ function stp_render_budget() {
     $out = '<div class="stp-metrics"><article><small>Aufwandsentschädigung · monatlich</small><strong>'.esc_html(stp_euro($b['entschaedigung'])).'</strong><p>Persönliches Einkommen als Stadtrat.</p></article>'.
         '<article><small>Arbeitsbudget · monatlich</small><strong>'.esc_html(stp_euro($b['anspruch'])).'</strong><p>Für die politische Arbeit.</p></article></div>'.
         '<div class="stp-budget-card"><small>Stand Arbeitsbudget · '.esc_html($b['stand'] ?: 'Noch nicht angegeben').'</small>'.
-        '<h3>Bisher ausgegeben: '.esc_html(stp_euro($spent)).'</h3><p>'.esc_html($b['text']).'</p>'.
+        '<h3>Bisher ausgegeben: '.esc_html(stp_euro($spent)).'</h3>'.
+        ($b['ausgezahlt'] > 0 ? '<div class="stp-budget-progress"><progress max="'.esc_attr($b['ausgezahlt']).'" value="'.esc_attr(min($spent,$b['ausgezahlt'])).'" aria-label="Ausgaben bezogen auf ausgezahltes Arbeitsbudget"></progress><small>'.esc_html(stp_euro($spent).' ausgegeben · '.stp_euro($b['ausgezahlt']).' ausgezahlt').'</small></div>' : '').
+        '<p>'.esc_html($b['text']).'</p>'.
         '<dl><div><dt>Anspruch monatlich seit '.esc_html($b['seit']).'</dt><dd>'.esc_html(stp_euro($b['anspruch'])).'</dd></div>'.
         '<div><dt>Bisher ausgezahlt</dt><dd>'.esc_html(stp_euro($b['ausgezahlt'])).'</dd></div>'.
         '<div><dt>Bisher ausgegeben</dt><dd>'.esc_html(stp_euro($spent)).'</dd></div>'.
@@ -164,9 +166,9 @@ function stp_render_ueberblick() {
     $motions = stp_dated_posts('stp_antrag'); $committees = stp_posts('stp_gremium'); $b = stp_budget();
     $n = count(array_filter($events, function($event){return $event['timestamp'] <= time()+30*DAY_IN_SECONDS;}));
     $cards = [
-        ['#termine',$n,'Termine in den nächsten 30 Tagen',$events?'Nächster: '.$events[0]['title'].' · '.stp_event_label($events[0],false):''],
-        ['#antraege',count($motions),'Anträge und Anfragen',$motions?'Neuester: '.$motions[0]->post_title:''],
-        ['#ausschuesse',count($committees),'Ausschüsse und Kommissionen',''],
+        ['#termine',$n,'Termine in 30 Tagen',$events?'Nächster: '.stp_event_label($events[0],false):'Keine kommenden Termine'],
+        ['#antraege',count($motions),'Anträge und Anfragen',count(array_filter($motions,function($p){return stp_status(stp_meta($p->ID,'status'))==='offen';})).' offen'],
+        ['#ausschuesse',count($committees),'Ausschüsse & Kommissionen','Mitgliedschaften'],
         ['#transparenz',stp_euro($b['anspruch']),'Arbeitsbudget monatlich','Bisher ausgegeben: '.stp_euro(stp_spent())],
     ];
     $h = '<div class="stp-metrics">';
@@ -175,17 +177,21 @@ function stp_render_ueberblick() {
 }
 function stp_render_berichte() {
     $posts = stp_posts('stp_bericht');
-    if (!$posts) return '<p>Noch keine Berichte veröffentlicht.</p>';
+    if (!$posts) return '<p class="stp-empty">Noch keine Berichte veröffentlicht.</p>';
     $out = '';
     foreach ($posts as $post) {
-        $out .= '<article class="stp-report"><small>'.esc_html(get_the_date('d.m.Y',$post)).'</small><h3><a href="'.esc_url(get_permalink($post)).'">'.esc_html($post->post_title).'</a></h3><p>'.esc_html(stp_summary($post)).'</p></article>';
+        $image = has_post_thumbnail($post) ? get_the_post_thumbnail($post,'medium_large',['loading'=>'lazy','alt'=>'']) : '';
+        $out .= '<article class="stp-report'.($image?' stp-report-with-image':'').'">'.
+            ($image?'<a class="stp-report-image" href="'.esc_url(get_permalink($post)).'" aria-hidden="true" tabindex="-1">'.$image.'</a>':'').
+            '<div><small><time datetime="'.esc_attr(get_the_date('c',$post)).'">'.esc_html(get_the_date('d.m.Y',$post)).'</time></small><h3><a href="'.esc_url(get_permalink($post)).'">'.esc_html($post->post_title).'</a></h3><p>'.esc_html(stp_summary($post)).'</p></div></article>';
     }
     return $out;
 }
 function stp_single_content($content) {
     if (!is_singular('stp_antrag') || !in_the_loop() || !is_main_query() || post_password_required()) return $content;
     $id = get_the_ID();
-    return '<div class="stp-widget"><p><strong>'.esc_html(stp_statuses()[stp_status(stp_meta($id,'status'))]).'</strong> · '.esc_html(stp_meta($id,'nummer')).' · '.esc_html(stp_date_label(stp_meta($id,'datum'))).'</p>'.
+    $status = stp_status(stp_meta($id,'status'));
+    return '<div class="stp-widget"><p class="stp-single-meta"><span class="stp-status stp-status-'.esc_attr($status).'">'.esc_html(stp_statuses()[$status]).'</span> · '.esc_html(stp_meta($id,'nummer')).' · '.esc_html(stp_date_label(stp_meta($id,'datum'))).'</p>'.
         stp_motion_meta($id).$content.stp_motion_result($id).'</div>';
 }
 function stp_rest_routes() {
@@ -229,7 +235,15 @@ function stp_page_templates($templates) {
     $templates['stp-portal.php'] = 'Stadtrat-Transparenz (eigenes Layout)';
     return $templates;
 }
+function stp_portal_id() {
+    $id = (int)get_option('stp_portal_page');
+    return $id && get_post_status($id) === 'publish' && !get_post_field('post_password', $id) && get_page_template_slug($id) === 'stp-portal.php' ? $id : 0;
+}
 function stp_template_include($template) {
-    if (is_page() && get_page_template_slug(get_queried_object_id()) === 'stp-portal.php') return STP_DIR.'includes/template.php';
+    $id = get_queried_object_id();
+    if (is_page() && get_page_template_slug($id) === 'stp-portal.php') return STP_DIR.'includes/template.php';
+    // Nur bei aktiviertem Portal-Layout bleiben zugehörige Einzelansichten im selben Design.
+    if (stp_portal_id() && (is_singular(['stp_antrag','stp_bericht']) ||
+        (is_page() && $id && in_array($id, [(int)get_option('stp_legal_page'), (int)get_option('wp_page_for_privacy_policy')], true)))) return STP_DIR.'includes/template.php';
     return $template;
 }
