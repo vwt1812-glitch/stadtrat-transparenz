@@ -42,15 +42,26 @@ jobs:
           wp() { php "$RUNNER_TEMP/wp-cli.phar" --path="$RUNNER_TEMP/wp" "$@"; }
           wp core download
           wp config create --dbname=wordpress_test --dbuser=root --dbpass=root --dbhost=127.0.0.1:3306
-          wp core install --url=https://example.test --title=Stadtrat-Test --admin_user=stp-test --admin_password='test-only-not-production' --admin_email=test@example.test --skip-email
-          cp -r wordpress/stadtrat-transparenz wordpress/stadtrat-synchronisation "$RUNNER_TEMP/wp/wp-content/plugins/"
-          wp plugin activate stadtrat-transparenz stadtrat-synchronisation
+          wp core install --url=http://127.0.0.1:8089 --title=Stadtrat-Test --admin_user=stp-test --admin_password='test-only-not-production' --admin_email=test@example.test --skip-email
+          cp -r wordpress/stadtrat-transparenz "$RUNNER_TEMP/wp/wp-content/plugins/"
+          wp plugin activate stadtrat-transparenz
           wp eval-file "$GITHUB_WORKSPACE/wordpress/tests/integration.php"
-          wp plugin deactivate stadtrat-transparenz
-          wp eval-file "$GITHUB_WORKSPACE/wordpress/tests/receiver.php"
+          wp rewrite structure '/%postname%/'
+          wp rewrite flush
+          php -S 127.0.0.1:8089 -t "$RUNNER_TEMP/wp" "$RUNNER_TEMP/wp/index.php" > "$RUNNER_TEMP/wp-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8089/ >/dev/null && break; sleep 1; done
+          for feed in antraege berichte stadtratsarbeit; do
+            curl -fsSL -D "$RUNNER_TEMP/$feed.headers" "http://127.0.0.1:8089/feed/$feed/" -o "$RUNNER_TEMP/$feed.xml"
+            grep -i 'content-type: application/rss+xml' "$RUNNER_TEMP/$feed.headers"
+            python3 -c 'import sys, xml.etree.ElementTree as ET; root=ET.parse(sys.argv[1]).getroot(); assert root.tag=="rss" and root.attrib["version"]=="2.0"; assert len(root.findall("./channel/item"))==int(sys.argv[2])' "$RUNNER_TEMP/$feed.xml" "$(if [ "$feed" = berichte ]; then echo 0; else echo 6; fi)"
+            curl -fsSL "http://127.0.0.1:8089/?feed=$feed" -o "$RUNNER_TEMP/$feed-query.xml"
+            python3 -c 'import sys, xml.etree.ElementTree as ET; assert ET.parse(sys.argv[1]).getroot().tag=="rss"' "$RUNNER_TEMP/$feed-query.xml"
+          done
       - name: Installierbare ZIPs bauen
         run: bash wordpress/build.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: stadtrat-wordpress-plugins
-          path: wordpress/dist/*.zip
+          name: stadtrat-wordpress-plugin
+          path: wordpress/dist/stadtrat-transparenz.zip

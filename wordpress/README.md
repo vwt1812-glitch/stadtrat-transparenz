@@ -1,6 +1,6 @@
 # Stadtrat-Transparenz für WordPress
 
-Die WordPress-Migration basiert auf `main` (Datenstand 18.12.2026), nicht auf offenen Pull Requests. Die statische GitHub-Pages-Seite bleibt unverändert. Zwei organisatorisch und technisch getrennt einzusetzende Plugins (Version 1.1.0), keine ACF-/Elementor-/Premium-Abhängigkeit, PHP ab 7.4, WordPress ab 6.4 (für Betrieb aktuelle unterstützte Versionen verwenden).
+Die WordPress-Migration basiert auf `main` (Datenstand 18.12.2026), nicht auf offenen Pull Requests. Die statische GitHub-Pages-Seite bleibt unverändert. Ein Mandatsplugin (Version 1.2.0) mit öffentlichen RSS-Feeds, keine ACF-/Elementor-/Premium-Abhängigkeit, PHP ab 7.4, WordPress ab 6.4 (für Betrieb aktuelle unterstützte Versionen verwenden).
 
 ## Installation auf der Stadtratsseite
 
@@ -37,26 +37,32 @@ Titel und längere Texte können im normalen Blockeditor geschrieben werden. Unt
 
 ## Organisatorische Trennung: Mandat und Verein
 
-- Zwei getrennte WordPress-Installationen (idealerweise getrennte Hosting-/Datenbankkonten), getrennte Benutzerkonten und Verantwortlichkeiten. Auf der Mandatsinstallation allein das Hauptplugin, auf der Vereinswebsite allein das Empfängerplugin aktivieren. Wenn versehentlich beide auf derselben Website aktiviert wurden, sperrt sich das Empfängerplugin (Auswahl, Einstellungen, manuelle Abrufe und Ausgabe).
-- Mandatsmitarbeitende erfassen und veröffentlichen ausschließlich Mandatsinhalte. **Keine Auswahl, Freigabe, Bearbeitung oder Veröffentlichung für die Vereinswebsite** im Mandats-Backend. Es gibt keine Verbindung vom Mandats-Backend zum Vereins-Backend.
-- Das Hauptplugin stellt eine allgemeine, öffentliche JSON-Leseschnittstelle bereit, die ausschließlich bereits öffentlich zugängliche Anträge und Berichte enthält. Keine Entwürfe, privaten oder passwortgeschützten Inhalte, keine Kalender-, Budget- oder internen Verwaltungsdaten. Die Schnittstelle erfordert keine Anmeldung, keine Zugangsdaten und ist nicht für einen bestimmten Empfänger bestimmt.
-- Einrichtung, Auswahl, Pflege und Ausgaben der Vereinswebsite werden organisatorisch und abrechnungstechnisch separat erledigt. Das Plugin führt keine gemeinsame Buchhaltung und ist kein Ersatz für die Prüfung der kommunalen Förder- und Haushaltsregeln. Die Softwaretrennung allein belegt nicht die zweckentsprechende Mittelverwendung.
+- Zwei getrennte WordPress-Installationen sowie getrennte Benutzerkonten, Verantwortlichkeiten und Abrechnung. Auf der Mandatsinstallation das Hauptplugin installieren; auf der Vereinswebsite ist **kein zusätzliches Synchronisationsplugin erforderlich**.
+- Mandatsmitarbeitende erfassen und veröffentlichen ausschließlich Mandatsinhalte. **Keine Auswahl, Freigabe, Bearbeitung oder Veröffentlichung für die Vereinswebsite** im Mandats-Backend. Es gibt keine Verbindung vom Mandats-Backend zur Vereinswebsite.
+- Die RSS-Feeds sind allgemein öffentliche Informationsangebote für Bürgerinnen und Bürger, Medien, Vereine und andere Interessierte. Keine Entwürfe, privaten oder passwortgeschützten Inhalte, keine eigenen Kalender-, Budget-Ausgaben-, Budget-Stammdaten- oder internen Verwaltungsobjekte. Wie bei der öffentlichen Website selbst sollte auch in redaktionellen Beiträgen nichts Vertrauliches veröffentlicht werden. Der Abruf erfordert keine Anmeldung, keine Zugangsdaten und ist nicht für einen bestimmten Empfänger bestimmt.
+- Einrichtung, Pflege und Ausgaben der Vereinswebsite werden organisatorisch und abrechnungstechnisch separat erledigt. Das Plugin führt keine gemeinsame Buchhaltung und ist kein Ersatz für die Prüfung der kommunalen Förder- und Haushaltsregeln.
 
-## Vereinswebsite: piraten-und-humanisten.de
+## Öffentliche RSS-Feeds
 
-Nur die Vereinsredaktion installiert das zweite ZIP `stadtrat-synchronisation.zip` auf der Vereinswebsite. Unter **Einstellungen → Stadtrat-Synchronisation** die allgemeine HTTPS-Leseschnittstelle `stadtrat/v1/inhalte` konfigurieren; bei Standard-Permalinks z. B. `https://<mandatsdomain>/wp-json/stadtrat/v1/inhalte`. Die exakte allgemeine URL ist im Mandats-Backend für Administratoren sichtbar.
+Im Mandats-Dashboard unter **Stadtrat → Übersicht** zeigt das Plugin die tatsächlichen RSS-Adressen an (abhängig von der WordPress-Permalinkstruktur):
 
-Die Vereinsadministratoren wählen dort bereits veröffentlichte Anträge und Berichte einzeln aus und speichern die Auswahl pro Tabellenseite (bis zu 100 Einträge je Seite). **Standardmäßig wird nichts übernommen.** Neue Mandatsveröffentlichungen werden nicht automatisch ausgewählt. Die Auswahl ist an die Datenquelle gebunden; bei Wechsel der Quelle wird sie zurückgesetzt. Nur Benutzer mit `manage_options` auf der Vereinswebsite können die Quelle oder die Auswahl ändern. Nutzer der Mandatswebsite haben in ihrer Mandatsfunktion keinen Zugriff auf diese Einstellungen.
+| Feed | Übliche Adresse | Mit einfachen Permalinks |
+|---|---|---|
+| Anträge und Anfragen | `/feed/antraege/` | `/?feed=antraege` |
+| Berichte und Aktuelles | `/feed/berichte/` | `/?feed=berichte` |
+| Stadtratsarbeit (beides) | `/feed/stadtratsarbeit/` | `/?feed=stadtratsarbeit` |
 
-In einer Vereinsseite einen Shortcode-Block platzieren:
+Jeder RSS-2.0-Feed enthält bis zu 50 aktuelle, veröffentlichte Einträge mit Titel, Kurzfassung (bei Anträgen auch Status und Ergebnis), Datum, stabiler GUID und Link zum Original. Die Feeds werden bei jedem Abruf aus den aktuellen öffentlichen WordPress-Inhalten erzeugt. Abonnenten können Daten zwischenspeichern; nachträgliche Änderungen/Entfernungen können verzögert sichtbar sein. Feeds sind kein Vollarchiv. Die allgemeine schreibgeschützte JSON-Schnittstelle `stadtrat/v1/inhalte` bleibt für andere neutrale Anwendungen verfügbar.
 
-- `[stadtrat_sync]`: ausgewählte Inhalte, neueste zuerst
-- `[stadtrat_sync typ="antrag" limit="10"]`: nur ausgewählte Anträge
-- `[stadtrat_sync typ="bericht" limit="6"]`: nur ausgewählte Berichte
+### Einbindung auf piraten-und-humanisten.de – durch die Vereinsredaktion
 
-Titel, Datum, Kurzfassung, Ergebnis und Link erscheinen im Theme der Vereinsseite. Es werden keine lokalen Beiträge oder Kopien angelegt. Änderungen an der vereinsseitigen Auswahl gelten unmittelbar auf WordPress-Ebene. Änderungen oder das Verschwinden von Artikeln an der Quelle werden beim nächsten Abruf (max. 5 Minuten Plugin-Cache; Seiten-/CDN-Caches separat beachten) übernommen. Bei nicht erreichbarer Schnittstelle nach Cache-Ablauf zeigt das Plugin keine alten Einträge. Keine Rückübertragung zur Stadtratswebsite.
+1. Im Blockeditor der Vereinswebsite den Standardblock **RSS** einfügen.
+2. Die gewünschte öffentliche RSS-Adresse inklusive HTTPS-Domain der Mandatswebsite eintragen (die tatsächliche URL aus dem Dashboard verwenden).
+3. Listen- oder Rasterdarstellung, Anzahl, Datum und ggf. Kurzfassung einstellen. Beiträge verlinken auf das Original.
 
-**Update von 1.0:** Die alte Freigabe-API `stadtrat/v1/freigaben` und das Freigabefeld wurden entfernt. Frühere Freigabewerte haben keine Wirkung; auf der Vereinsseite die neue URL konfigurieren und die Inhalte erstmals selbst auswählen. Die Oberfläche zeigt zunächst keine Inhalte.
+Der RSS-Block zeigt die aktuellsten Einträge des gewählten Feeds automatisch. Es gibt keine einzelne Freigabe oder Auswahl pro Beitrag durch die Mandatsredaktion und keinen Import als lokale Vereinsbeiträge. Wer nur bestimmte Arten von Veröffentlichungen anzeigen möchte, wählt den entsprechenden Feed. Wenn der Verein einzelne Beiträge gezielt auswählen möchte, muss das ausschließlich vereinsseitig erfolgen (z. B. als redaktionelle Verlinkung); der Standard-RSS-Block hat keine Einzelfreigabe. Die Aktualisierungsfrequenz hängt vom Feed- und Seiten-Cache der Vereinswebsite ab.
+
+**Update von Version 1.1:** Das frühere Empfängerplugin wird nicht mehr benötigt und nicht mehr gebaut. Sofern es bereits installiert wurde, auf der Vereinswebsite deaktivieren und den alten Shortcode durch einen RSS-Block ersetzen. Der frühere Code bleibt im Git-Verlauf erhalten. Das Mandatsplugin in Version 1.2 behält die bisherigen Mandatsinhalte und die neutrale JSON-Schnittstelle. Nach Plugin-Update einmal als Administrator das Dashboard aufrufen; falls die schönen Feed-URLs nicht funktionieren, Einstellungen → Permalinks einmal speichern oder die URL mit `?feed=…` verwenden.
 
 ## Einzelne Bereiche / bestehendes Theme
 
@@ -64,8 +70,8 @@ Shortcodes können auf jeder WordPress-Seite in einem Shortcode-Block stehen: `[
 
 ## Installation als ZIP / Tests
 
-`bash wordpress/build.sh` (aus dem Repository) erzeugt beide installierbaren ZIPs unter `wordpress/dist/`. GitHub hält die Plugin-Quellen unter `wordpress/`; der Paketinhalt hat als oberste Ebene jeweils das Plugin-Verzeichnis.
+`bash wordpress/build.sh` (aus dem Repository) erzeugt das installierbare ZIP unter `wordpress/dist/`. GitHub hält die Plugin-Quellen unter `wordpress/`; der Paketinhalt hat als oberste Ebene das Plugin-Verzeichnis.
 
-`find wordpress -name '*.php' -print0 | xargs -0 -n1 php -l` prüft die Syntax. Ausschließlich im isolierten Test-WordPress beide Plugins aktivieren und `wp eval-file /pfad/zum/repo/wordpress/tests/integration.php` ausführen. **Nur im Testsystem**: Das Skript legt und verändert Testeinträge. Anschließend auf der Wegwerf-Testinstallation das Hauptplugin deaktivieren und `wp eval-file /pfad/zum/repo/wordpress/tests/receiver.php` ausführen, um die isolierte Empfängerfunktion zu testen. Manuelle Abnahmekriterien: Editor speichern, getrennte Benutzerrechte prüfen, Vereinsauswahl an/abwählen, öffentliche Einzelansichten und mobile Startseite ansehen, Anträge filtern, manuell abgleichen und Synchronisation auf zweiter WordPress-Installation prüfen.
+`find wordpress -name '*.php' -print0 | xargs -0 -n1 php -l` prüft die Syntax. Ausschließlich im isolierten Test-WordPress das Mandatsplugin aktivieren und `wp eval-file /pfad/zum/repo/wordpress/tests/integration.php` ausführen. **Nur im Testsystem**: Das Skript legt und verändert Testeinträge. Manuelle Abnahmekriterien: Editor speichern, getrennte Benutzerrechte prüfen, alle drei RSS-Feeds aufrufen und öffentliche Einzelansichten und mobile Startseite ansehen, Anträge filtern, manuell abgleichen und Anzeige im Standard-RSS-Block auf zweiter WordPress-Installation prüfen.
 
 Bei Deaktivierung bleiben die WP-Inhalte erhalten. Uninstall löscht keine Nutzerdaten. Vor einer späteren endgültigen Ablösung der alten Website Datenbank/Medien sichern.

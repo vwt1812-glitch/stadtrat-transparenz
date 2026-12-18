@@ -16,28 +16,42 @@ $feed = stp_public_items()->get_data();
 stp_test($feed['schema_version']===2 && count($feed['items'])===6,'Allgemeine Schnittstelle zeigt sechs öffentliche Anträge');
 stp_test(!isset(stp_fields('stp_antrag')['teilen']) && stp_fields('stp_bericht')===[], 'Keine Vereins-Freigabe auf der Mandatsinstallation');
 $motion = stp_posts('stp_antrag')[0];
-stp_test(function_exists('stpsync_select_items'),'Vereinsplugin für isolierten Integrationstest aktiv');
-stp_test(stpsync_is_mandate_installation() && !stpsync_can_manage() && do_shortcode('[stadtrat_sync]') === '', 'Empfängerplugin auf Mandatsinstallation gesperrt');
-stp_test(count(stpsync_select_items($feed['items'],[]))===0,'Ohne vereinsseitige Auswahl keine Anzeige');
-$key = stpsync_key($feed['items'][0]);
-stp_test(count(stpsync_select_items($feed['items'],[$key,'bericht:999999']))===1,'Nur ausgewählte existierende öffentliche Inhalte');
-$endpoint = 'https://example.test/wp-json/stadtrat/v1/inhalte';
-update_option('stpsync_selection',['endpoint'=>$endpoint,'keys'=>[$key]],false);
-stp_test(count(stpsync_selected_keys($endpoint))===1 && stpsync_selected_keys('https://another.test/')===[], 'Auswahl ist an die Quelle gebunden');
-$test = wp_insert_post(['post_type'=>'stp_bericht','post_title'=>'Test-Bericht','post_status'=>'draft','post_content'=>'Test'],true);
+function stp_test_feed($slug) {
+    $rss = simplexml_load_string(stp_rss_document($slug));
+    stp_test($rss !== false && (string)$rss['version'] === '2.0', 'Gültiges RSS-2.0-XML: '.$slug);
+    return $rss;
+}
+stp_test(count(stp_test_feed('antraege')->channel->item)===6,'Antragsfeed enthält nur sechs öffentliche Anträge');
+stp_test(count(stp_test_feed('berichte')->channel->item)===0,'Berichtefeed bleibt bei leerem Bestand gültig');
+stp_test(count(stp_test_feed('stadtratsarbeit')->channel->item)===6,'Kombinierter Feed enthält alle veröffentlichten Inhalte');
+foreach (stp_feed_definitions() as $slug=>$definition) {
+    stp_test(has_action('do_feed_'.$slug), 'WordPress-RSS-Endpunkt registriert: '.$slug);
+}
+stp_test(strpos(stp_rss_xml("A & B < C \x01"), '&amp;')!==false && strpos(stp_rss_xml("A & B < C \x01"), "\x01")===false,'XML-Sonder- und Steuerzeichen sicher behandelt');
+$test = wp_insert_post(['post_type'=>'stp_bericht','post_title'=>'Test-Bericht & Aktualität','post_status'=>'draft','post_content'=>'Test'],true);
 stp_test(!is_wp_error($test),'Testentwurf erstellt');
 stp_set($test,'teilen','1'); // Alte gespeicherte Freigaben aus 1.0 sind ohne Bedeutung.
 stp_test(count(stp_public_items()->get_data()['items'])===6,'Entwurf auch mit altem Freigabewert nicht öffentlich');
+stp_test(count(stp_test_feed('berichte')->channel->item)===0,'Entwurf nicht im RSS-Feed');
 wp_update_post(['ID'=>$test,'post_status'=>'publish','post_password'=>'test']);
 stp_test(count(stp_public_items()->get_data()['items'])===6,'Passwortgeschützter Bericht bleibt intern');
+stp_test(count(stp_test_feed('berichte')->channel->item)===0,'Passwortgeschützter Bericht nicht im RSS-Feed');
 wp_update_post(['ID'=>$test,'post_password'=>'']);
 $feed = stp_public_items()->get_data();
 stp_test(count($feed['items'])===7,'Öffentlicher Bericht im neutralen Feed');
-stp_test(count(stpsync_select_items($feed['items'],[$key]))===1,'Neuer Bericht wird nicht automatisch auf Vereinsseite angezeigt');
+$reports_rss = stp_test_feed('berichte');
+stp_test(count($reports_rss->channel->item)===1 && (string)$reports_rss->channel->item[0]->title==='Test-Bericht & Aktualität','RSS enthält veröffentlichten Bericht mit korrekt dekodierten Sonderzeichen');
+$guid = (string)$reports_rss->channel->item[0]->guid;
+wp_update_post(['ID'=>$test,'post_name'=>'geaendert','post_title'=>'Test-Bericht aktualisiert']);
+stp_test((string)stp_test_feed('berichte')->channel->item[0]->guid===$guid,'GUID bleibt bei Titel-/Slug-Änderung stabil');
+stp_test(count(stp_test_feed('antraege')->channel->item)===6 && count(stp_test_feed('stadtratsarbeit')->channel->item)===7,'Feeds werden nach Inhaltstyp getrennt');
+
 wp_trash_post($test);
 stp_test(count(stp_public_items()->get_data()['items'])===6,'Gelöschter Bericht nicht im Feed');
+stp_test(count(stp_test_feed('berichte')->channel->item)===0,'Entfernte Veröffentlichung verschwindet aus RSS');
 $private = wp_insert_post(['post_type'=>'stp_bericht','post_title'=>'Privat','post_status'=>'private'],true);
 stp_test(count(stp_public_items()->get_data()['items'])===6,'Privater Beitrag bleibt intern');
+stp_test(count(stp_test_feed('berichte')->channel->item)===0,'Privater Beitrag nicht im RSS-Feed');
 wp_trash_post($private);
 stp_test(rest_do_request(new WP_REST_Request('POST','/stadtrat/v1/inhalte'))->is_error(),'Keine schreibende öffentliche Schnittstelle');
 stp_test(rest_do_request(new WP_REST_Request('GET','/stadtrat/v1/freigaben'))->is_error(),'Alte Freigabe-Schnittstelle entfernt');
@@ -45,9 +59,8 @@ $employee = wp_insert_user(['user_login'=>'test-mandatsmitarbeiter','user_pass'=
 stp_test(!is_wp_error($employee),'Testrolle eingerichtet');
 $original_user = get_current_user_id();
 wp_set_current_user($employee);
-stp_test(current_user_can('edit_posts') && !current_user_can('manage_options'), 'Redakteur hat keine Berechtigung für Vereinsauswahl');
+stp_test(current_user_can('edit_posts') && !current_user_can('manage_options'), 'Redakteur hat keine Administratorrechte');
 wp_set_current_user($original_user);
-delete_option('stpsync_selection');
 $before = count(stp_posts('stp_antrag'));
 stp_initial_import();
 stp_test(count(stp_posts('stp_antrag'))===$before,'Wiederholter Import erzeugt keine Duplikate');
@@ -65,6 +78,7 @@ $expense = wp_insert_post(['post_type'=>'stp_ausgabe','post_title'=>'Testausgabe
 stp_set($expense,'betrag',stp_cents('12,34'));
 stp_test(stp_spent()===1234,'Ausgabensumme centgenau');
 stp_test(!in_array('ausgabe',array_column(stp_public_items()->get_data()['items'],'type'),true) && count(stp_public_items()->get_data()['items'])===6,'Budget bleibt aus der Leseschnittstelle ausgeschlossen');
+stp_test(strpos(stp_rss_document('stadtratsarbeit'),'Testausgabe')===false && count(stp_test_feed('stadtratsarbeit')->channel->item)===6,'Budget und neue RIS-Entwürfe bleiben aus den RSS-Feeds ausgeschlossen');
 wp_trash_post($expense);
 stp_test(stp_spent()===0,'Unveröffentlichte Ausgaben ausgeschlossen');
 $calendar = stp_calendar_data(['events'=>[['title'=>'Geheim','location'=>'nicht öffentlich','allDay'=>true,'start'=>'2027-01-01','end'=>'2027-01-02','class'=>'PRIVATE']]]);

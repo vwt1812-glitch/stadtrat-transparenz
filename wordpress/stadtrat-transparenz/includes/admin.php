@@ -44,9 +44,14 @@ function stp_dashboard() {
     </form>
     <?php endif; ?>
     <?php if (current_user_can('manage_options')): ?>
-    <h2>Öffentliche Leseschnittstelle</h2>
-    <p>Allgemeine, schreibgeschützte JSON-Schnittstelle für bereits veröffentlichte Anträge und Berichte. Entwürfe, passwortgeschützte Inhalte, Kalender und Budget sind ausgeschlossen. Externe redaktionelle Auswahl wird nicht auf dieser Installation vorgenommen.</p>
-    <p><code><?php echo esc_html(rest_url('stadtrat/v1/inhalte')); ?></code></p>
+    <h2>Öffentliche RSS-Feeds</h2>
+    <p>Die Feeds enthalten ausschließlich bereits veröffentlichte Anträge und Berichte. Entwürfe, passwortgeschützte Inhalte, Kalender und Budget-Stammdaten sind ausgeschlossen. Sie stehen allen Interessierten ohne Anmeldung zur Verfügung.</p>
+    <ul>
+    <?php foreach (stp_feed_definitions() as $slug=>$feed): $url = get_feed_link($slug); ?>
+        <li><strong><?php echo esc_html($feed['title']); ?>:</strong> <a href="<?php echo esc_url($url); ?>"><?php echo esc_html($url); ?></a></li>
+    <?php endforeach; ?>
+    </ul>
+    <p>Auch eine allgemeine schreibgeschützte <a href="<?php echo esc_url(rest_url('stadtrat/v1/inhalte')); ?>">JSON-Schnittstelle</a> steht zur Verfügung.</p>
     <h2>Einrichtung / Migration</h2>
     <p>Importiert das mitgelieferte Abbild des bisherigen Hauptbranches: Anträge und Gremien sowie Budgetdaten und Kalenderstand. Bereits öffentliche Einträge werden veröffentlicht, Homepage und Impressum bleiben Entwürfe. Vorhandene Inhalte und Einstellungen werden nicht ersetzt; eure aktuelle Homepage bleibt bestehen.</p>
     <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">

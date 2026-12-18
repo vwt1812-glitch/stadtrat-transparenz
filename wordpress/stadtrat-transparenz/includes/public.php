@@ -195,7 +195,7 @@ function stp_rest_routes() {
         'callback'=>'stp_public_items',
     ]);
 }
-function stp_public_items() {
+function stp_public_content_items() {
     $posts = get_posts([
         'post_type'=>['stp_antrag','stp_bericht'],'post_status'=>'publish','has_password'=>false,
         'numberposts'=>-1,'orderby'=>'date','order'=>'DESC',
@@ -217,7 +217,10 @@ function stp_public_items() {
         ];
     }
     usort($items,function($a,$b){return strcmp($b['date'],$a['date']) ?: ($b['id'] <=> $a['id']);});
-    $response = rest_ensure_response(['schema_version'=>2,'items'=>$items]);
+    return $items;
+}
+function stp_public_items() {
+    $response = rest_ensure_response(['schema_version'=>2,'items'=>stp_public_content_items()]);
     // Änderungen des öffentlichen Veröffentlichungsstatus sollen am Quellserver unmittelbar gelten.
     $response->header('Cache-Control','no-store, max-age=0');
     return $response;

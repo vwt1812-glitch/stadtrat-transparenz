@@ -23,6 +23,7 @@
         <a href="<?php echo esc_url(get_permalink($legal)); ?>">Impressum</a>
         <?php endif; ?>
         <?php if (get_privacy_policy_url()): ?><a href="<?php echo esc_url(get_privacy_policy_url()); ?>">Datenschutz</a><?php endif; ?>
+        <a href="<?php echo esc_url(get_feed_link('stadtratsarbeit')); ?>">RSS</a>
         <a href="https://github.com/vwt1812-glitch/stadtrat-transparenz">Quellcode</a>
     </nav>
 </footer>

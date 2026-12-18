@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Stadtrat-Transparenz
- * Description: Transparenzplattform für kommunale Mandate: Anträge, Ausschüsse, Termine, Budget, Berichte und öffentliche, allgemeine Leseschnittstelle.
- * Version: 1.1.0
+ * Description: Transparenzplattform für kommunale Mandate: Anträge, Ausschüsse, Termine, Budget, Berichte und öffentliche RSS-Feeds.
+ * Version: 1.2.0
  * Requires at least: 6.4
  * Requires PHP: 7.4
  * Author: Lukas Küffner
@@ -11,14 +11,18 @@
 defined('ABSPATH') || exit;
 define('STP_DIR', plugin_dir_path(__FILE__));
 define('STP_URL', plugin_dir_url(__FILE__));
-define('STP_VERSION', '1.1.0');
+define('STP_VERSION', '1.2.0');
 require_once STP_DIR . 'includes/model.php';
 require_once STP_DIR . 'includes/admin.php';
 require_once STP_DIR . 'includes/import.php';
 require_once STP_DIR . 'includes/public.php';
+require_once STP_DIR . 'includes/rss.php';
 
 add_action('init', 'stp_register_types');
 add_action('init', 'stp_register_shortcodes');
+add_action('init', 'stp_register_feeds');
+add_action('admin_init', 'stp_maybe_update_feed_rewrites');
+add_action('wp_head', 'stp_feed_discovery');
 add_action('admin_menu', 'stp_admin_menu');
 add_action('add_meta_boxes', 'stp_metaboxes');
 add_action('save_post', 'stp_save_meta', 10, 2);
@@ -33,12 +37,15 @@ add_filter('theme_page_templates', 'stp_page_templates');
 add_filter('template_include', 'stp_template_include');
 register_activation_hook(__FILE__, function () {
     stp_register_types();
-    flush_rewrite_rules();
+    stp_register_feeds();
+    flush_rewrite_rules(false);
+    update_option('stp_rss_rewrite_version', '1', false);
     if (!wp_next_scheduled('stp_refresh_sources')) {
         wp_schedule_event(time() + 300, 'hourly', 'stp_refresh_sources');
     }
 });
 register_deactivation_hook(__FILE__, function () {
     wp_clear_scheduled_hook('stp_refresh_sources');
-    flush_rewrite_rules();
+    delete_option('stp_rss_rewrite_version');
+    delete_option('rewrite_rules');
 });
