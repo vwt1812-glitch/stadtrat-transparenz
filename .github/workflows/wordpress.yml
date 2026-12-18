@@ -65,3 +65,36 @@ jobs:
         with:
           name: stadtrat-wordpress-plugin
           path: wordpress/dist/stadtrat-transparenz.zip
+
+  lan-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Getrennten lokalen Docker-Teststack installieren
+        env:
+          STP_TEST_DIR: ${{ runner.temp }}/stadtrat-wordpress-test
+          STP_TEST_YES: "1"
+          HOST_PORT: "18765"
+        run: |
+          bash -n wordpress/local-test/setup.sh
+          bash wordpress/local-test/setup.sh
+      - name: Lokalen Bind und Feed prüfen
+        env:
+          STP_TEST_DIR: ${{ runner.temp }}/stadtrat-wordpress-test
+        run: |
+          cd "$STP_TEST_DIR"
+          LAN_IP="$(sed -n 's/^LAN_IP=//p' .env)"
+          test "$(docker compose -p stadtrat-wp-test port proxy 80)" = "$LAN_IP:18765"
+          test -z "$(docker compose -p stadtrat-wp-test port wordpress 80 2>/dev/null || true)"
+          test -z "$(docker compose -p stadtrat-wp-test port db 3306 2>/dev/null || true)"
+          docker compose -p stadtrat-wp-test exec -T proxy wget -qO- http://127.0.0.1/feed/stadtratsarbeit/ > feed.xml
+          python3 -c 'import xml.etree.ElementTree as ET; root=ET.parse("feed.xml").getroot(); assert root.tag=="rss"; assert len(root.findall("./channel/item"))==6'
+      - name: Teststack aufräumen
+        if: always()
+        env:
+          STP_TEST_DIR: ${{ runner.temp }}/stadtrat-wordpress-test
+        run: |
+          if [ -f "$STP_TEST_DIR/compose.yaml" ]; then
+            cd "$STP_TEST_DIR"
+            docker compose -p stadtrat-wp-test down -v
+          fi

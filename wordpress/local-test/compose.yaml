@@ -1,0 +1,83 @@
+# Separate test stack. No external networks, no public IPv6, no WordPress/DB ports.
+x-wp-env: &wp-env
+  WORDPRESS_DB_HOST: db:3306
+  WORDPRESS_DB_NAME: stadtrat_test
+  WORDPRESS_DB_USER: stadtrat_test
+  WORDPRESS_DB_PASSWORD: ${DB_PASSWORD:?Setup ausführen}
+  WORDPRESS_CONFIG_EXTRA: |
+    define('WP_ENVIRONMENT_TYPE', 'local');
+    define('DISABLE_WP_CRON', true);
+    define('AUTOMATIC_UPDATER_DISABLED', true);
+    define('WP_MEMORY_LIMIT', '128M');
+
+services:
+  db:
+    image: mariadb:11.4
+    restart: "no"
+    environment:
+      MARIADB_DATABASE: stadtrat_test
+      MARIADB_USER: stadtrat_test
+      MARIADB_PASSWORD: ${DB_PASSWORD:?Setup ausführen}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Setup ausführen}
+    command: ["--innodb-buffer-pool-size=96M"]
+    mem_limit: 512m
+    volumes:
+      - db_data:/var/lib/mysql
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 48
+      start_period: 20s
+
+  wordpress:
+    image: wordpress:php8.3-apache
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment: *wp-env
+    mem_limit: 640m
+    volumes:
+      - wp_data:/var/www/html
+      - ./plugin:/opt/stadtrat-plugin:ro
+      - ./disable-mail.php:/opt/stadtrat-disable-mail.php:ro
+    networks: [backend, web]
+
+  proxy:
+    image: nginx:stable-alpine
+    restart: "no"
+    depends_on: [wordpress]
+    ports:
+      - "${LAN_IP:?Setup ausführen}:${HOST_PORT:-8765}:80"
+    mem_limit: 64m
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks: [web]
+
+  cli:
+    image: wordpress:cli-php8.3
+    profiles: [tools]
+    restart: "no"
+    depends_on: [db, wordpress]
+    environment:
+      <<: *wp-env
+      HOME: /tmp
+      WP_CLI_CACHE_DIR: /tmp/wp-cli-cache
+    user: "33:33"
+    working_dir: /var/www/html
+    entrypoint: ["wp", "--path=/var/www/html"]
+    mem_limit: 256m
+    volumes:
+      - wp_data:/var/www/html
+    networks: [backend, web]
+
+networks:
+  backend:
+    internal: true
+  web: {}
+
+volumes:
+  db_data:
+  wp_data:

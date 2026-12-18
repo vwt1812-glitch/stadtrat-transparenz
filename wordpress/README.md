@@ -75,3 +75,7 @@ Shortcodes können auf jeder WordPress-Seite in einem Shortcode-Block stehen: `[
 `find wordpress -name '*.php' -print0 | xargs -0 -n1 php -l` prüft die Syntax. Ausschließlich im isolierten Test-WordPress das Mandatsplugin aktivieren und `wp eval-file /pfad/zum/repo/wordpress/tests/integration.php` ausführen. **Nur im Testsystem**: Das Skript legt und verändert Testeinträge. Manuelle Abnahmekriterien: Editor speichern, getrennte Benutzerrechte prüfen, alle drei RSS-Feeds aufrufen und öffentliche Einzelansichten und mobile Startseite ansehen, Anträge filtern, manuell abgleichen und Anzeige im Standard-RSS-Block auf zweiter WordPress-Installation prüfen.
 
 Bei Deaktivierung bleiben die WP-Inhalte erhalten. Uninstall löscht keine Nutzerdaten. Vor einer späteren endgültigen Ablösung der alten Website Datenbank/Medien sichern.
+
+## Testinstallation im lokalen Netzwerk (Raspberry Pi)
+
+Für einen separaten, lokalen Docker-Teststack existiert `wordpress/local-test/setup.sh`. Das Skript installiert die WordPress-Testinstanz mit eigenen Volumes, Datenbank, zufälligem Admin-Passwort und LAN-beschränktem Proxy, lädt das Mandatsplugin und setzt die importierte Startseite in der Testumgebung aktiv. Keine Anbindung an Hoster, öffentliche Domains, globale IPv6 oder die Vereinswebsite. Siehe [LAN-Testanleitung](local-test/README.md).
