@@ -57,7 +57,7 @@ function stp_import_motions($data, $initial = false) {
             }
             continue;
         }
-        $fields = array_merge($automatic, ['nummer'=>$nr, 'teilen'=>'0']);
+        $fields = array_merge($automatic, ['nummer'=>$nr]);
         foreach (stp_fields('stp_antrag') as $k=>[$label,$type]) {
             if (isset($fields[$k])) continue;
             $fields[$k] = stp_clean($type, $a[$k] ?? '');

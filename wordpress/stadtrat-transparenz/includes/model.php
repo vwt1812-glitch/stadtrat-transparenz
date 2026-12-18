@@ -40,7 +40,6 @@ function stp_fields($type) {
     $date = 'date';
     $area = 'textarea';
     $url = 'url';
-    $bool = 'checkbox';
     switch ($type) {
         case 'stp_antrag':
             return [
@@ -52,10 +51,9 @@ function stp_fields($type) {
                 'status'=>['Status', 'status'],
                 'ergebnis'=>['Ergebnis (eigene Erläuterung)', $area],
                 'links'=>['Dokumente & Quellen (pro Zeile: Bezeichnung | https://…)', 'links'],
-                'teilen'=>['Für piraten-und-humanisten.de freigeben', $bool],
             ];
         case 'stp_bericht':
-            return ['teilen'=>['Für piraten-und-humanisten.de freigeben', $bool]];
+            return [];
         case 'stp_gremium':
             return ['art'=>['Art (Ausschuss, Werkausschuss, Kommission)', $text],
                 'muster'=>['Kalendermuster (regulärer Ausdruck; optional)', $text],
@@ -121,7 +119,6 @@ function stp_clean($type, $raw) {
         case 'status': return stp_status($raw);
         case 'textarea': return sanitize_textarea_field($raw);
         case 'links': return stp_links($raw);
-        case 'checkbox': return empty($raw) ? '0' : '1';
         default: return sanitize_text_field($raw);
     }
 }

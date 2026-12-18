@@ -46,6 +46,8 @@ jobs:
           cp -r wordpress/stadtrat-transparenz wordpress/stadtrat-synchronisation "$RUNNER_TEMP/wp/wp-content/plugins/"
           wp plugin activate stadtrat-transparenz stadtrat-synchronisation
           wp eval-file "$GITHUB_WORKSPACE/wordpress/tests/integration.php"
+          wp plugin deactivate stadtrat-transparenz
+          wp eval-file "$GITHUB_WORKSPACE/wordpress/tests/receiver.php"
       - name: Installierbare ZIPs bauen
         run: bash wordpress/build.sh
       - uses: actions/upload-artifact@v4

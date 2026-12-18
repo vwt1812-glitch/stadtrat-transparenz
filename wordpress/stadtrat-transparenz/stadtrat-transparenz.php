@@ -1,17 +1,17 @@
 <?php
 /**
  * Plugin Name: Stadtrat-Transparenz
- * Description: Transparenzplattform für kommunale Mandate: Anträge, Ausschüsse, Termine, Budget, Berichte und redaktionell freigegebene Schnittstelle.
- * Version: 1.0.0
+ * Description: Transparenzplattform für kommunale Mandate: Anträge, Ausschüsse, Termine, Budget, Berichte und öffentliche, allgemeine Leseschnittstelle.
+ * Version: 1.1.0
  * Requires at least: 6.4
  * Requires PHP: 7.4
- * Author: PIRATEN & Humanisten e.V.
+ * Author: Lukas Küffner
  * Text Domain: stadtrat-transparenz
  */
 defined('ABSPATH') || exit;
 define('STP_DIR', plugin_dir_path(__FILE__));
 define('STP_URL', plugin_dir_url(__FILE__));
-define('STP_VERSION', '1.0.0');
+define('STP_VERSION', '1.1.0');
 require_once STP_DIR . 'includes/model.php';
 require_once STP_DIR . 'includes/admin.php';
 require_once STP_DIR . 'includes/import.php';

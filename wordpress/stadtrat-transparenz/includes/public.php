@@ -189,21 +189,21 @@ function stp_single_content($content) {
         stp_motion_meta($id).$content.stp_motion_result($id).'</div>';
 }
 function stp_rest_routes() {
-    register_rest_route('stadtrat/v1','/freigaben', [
+    register_rest_route('stadtrat/v1','/inhalte', [
         'methods'=>WP_REST_Server::READABLE,
         'permission_callback'=>'__return_true',
-        'callback'=>'stp_freigaben',
+        'callback'=>'stp_public_items',
     ]);
 }
-function stp_freigaben() {
+function stp_public_items() {
     $posts = get_posts([
         'post_type'=>['stp_antrag','stp_bericht'],'post_status'=>'publish','has_password'=>false,
-        'numberposts'=>-1,'meta_key'=>'_stp_teilen','meta_value'=>'1','orderby'=>'date','order'=>'DESC',
+        'numberposts'=>-1,'orderby'=>'date','order'=>'DESC',
     ]);
     $items = [];
     foreach ($posts as $post) {
         // Expliziter zweiter Schutz, auch wenn ein anderes Plugin Query-Filter verändert.
-        if ($post->post_status !== 'publish' || $post->post_password || stp_meta($post->ID,'teilen') !== '1' ||
+        if ($post->post_status !== 'publish' || $post->post_password ||
             !in_array($post->post_type,['stp_antrag','stp_bericht'],true)) continue;
         $is_motion = $post->post_type==='stp_antrag';
         $items[] = [
@@ -217,8 +217,8 @@ function stp_freigaben() {
         ];
     }
     usort($items,function($a,$b){return strcmp($b['date'],$a['date']) ?: ($b['id'] <=> $a['id']);});
-    $response = rest_ensure_response(['schema_version'=>1,'items'=>$items]);
-    // Rücknahme einer Freigabe soll am Quellserver unmittelbar gelten.
+    $response = rest_ensure_response(['schema_version'=>2,'items'=>$items]);
+    // Änderungen des öffentlichen Veröffentlichungsstatus sollen am Quellserver unmittelbar gelten.
     $response->header('Cache-Control','no-store, max-age=0');
     return $response;
 }

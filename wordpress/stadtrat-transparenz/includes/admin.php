@@ -20,7 +20,7 @@ function stp_dashboard() {
     ?>
     <div class="wrap"><h1>Stadtrat-Transparenz</h1>
     <?php stp_admin_notice(); ?>
-    <p>Hier pflegt ihr die Inhalte. Nutzt <strong>Entwurf</strong> für interne Vorbereitung und <strong>Veröffentlichen</strong> für öffentliche Inhalte. Freigaben für die Vereinswebsite sind separat.</p>
+    <p>Hier pflegt ihr die Inhalte. Nutzt <strong>Entwurf</strong> für interne Vorbereitung und <strong>Veröffentlichen</strong> für öffentliche Inhalte. Diese WordPress-Installation dient ausschließlich der Mandatsarbeit.</p>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;max-width:1100px">
     <?php foreach (stp_types() as $key => $type): $counts = wp_count_posts($key); ?>
         <div class="card" style="margin:0"><h2><?php echo esc_html($type[0]); ?></h2>
@@ -43,11 +43,10 @@ function stp_dashboard() {
         <?php submit_button('Jetzt abgleichen', 'secondary', 'submit', false); ?>
     </form>
     <?php endif; ?>
-    <h2>Vereinswebsite</h2>
-    <p>Nur veröffentlichte und ausdrücklich freigegebene Anträge und Berichte werden über diese Schnittstelle geteilt. Entwürfe, passwortgeschützte Inhalte, Kalender und Budget sind ausgeschlossen.</p>
-    <p><code><?php echo esc_html(rest_url('stadtrat/v1/freigaben')); ?></code></p>
-    <p>Auf der Vereinswebsite das separate Plugin „Stadtrat-Synchronisation“ installieren, diese URL eintragen und dort <code>[stadtrat_sync]</code> platzieren.</p>
     <?php if (current_user_can('manage_options')): ?>
+    <h2>Öffentliche Leseschnittstelle</h2>
+    <p>Allgemeine, schreibgeschützte JSON-Schnittstelle für bereits veröffentlichte Anträge und Berichte. Entwürfe, passwortgeschützte Inhalte, Kalender und Budget sind ausgeschlossen. Externe redaktionelle Auswahl wird nicht auf dieser Installation vorgenommen.</p>
+    <p><code><?php echo esc_html(rest_url('stadtrat/v1/inhalte')); ?></code></p>
     <h2>Einrichtung / Migration</h2>
     <p>Importiert das mitgelieferte Abbild des bisherigen Hauptbranches: Anträge und Gremien sowie Budgetdaten und Kalenderstand. Bereits öffentliche Einträge werden veröffentlicht, Homepage und Impressum bleiben Entwürfe. Vorhandene Inhalte und Einstellungen werden nicht ersetzt; eure aktuelle Homepage bleibt bestehen.</p>
     <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
@@ -64,7 +63,8 @@ function stp_dashboard() {
 }
 function stp_metaboxes() {
     foreach (stp_types() as $type => $_) {
-        add_meta_box('stp-details', 'Stadtrat – Angaben & Freigabe', 'stp_meta_box', $type, 'normal', 'high', ['__block_editor_compatible_meta_box'=>true]);
+        if (!stp_fields($type)) continue;
+        add_meta_box('stp-details', 'Stadtrat – Angaben', 'stp_meta_box', $type, 'normal', 'high', ['__block_editor_compatible_meta_box'=>true]);
     }
 }
 function stp_meta_box($post) {
@@ -78,8 +78,6 @@ function stp_meta_box($post) {
             echo '<select name="'.esc_attr($name).'" id="stp-'.esc_attr($key).'">';
             foreach (stp_statuses() as $status=>$text) echo '<option value="'.esc_attr($status).'" '.selected(stp_status($value), $status, false).'>'.esc_html($text).'</option>';
             echo '</select>';
-        } elseif ($type === 'checkbox') {
-            echo '<input type="hidden" name="'.esc_attr($name).'" value="0"><label><input type="checkbox" id="stp-'.esc_attr($key).'" name="'.esc_attr($name).'" value="1" '.checked($value, '1', false).'> Ja, diesen Eintrag nach Veröffentlichung teilen.</label>';
         } elseif ($type === 'links' || $type === 'textarea') {
             if ($type === 'links') $value = implode("\n", array_map(function ($item) {return $item['label'].' | '.$item['url'];}, (array)$value));
             echo '<textarea class="large-text" rows="4" name="'.esc_attr($name).'" id="stp-'.esc_attr($key).'">'.esc_textarea($value).'</textarea>';
