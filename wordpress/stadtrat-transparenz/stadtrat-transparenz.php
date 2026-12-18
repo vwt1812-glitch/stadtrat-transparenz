@@ -1,0 +1,44 @@
+<?php
+/**
+ * Plugin Name: Stadtrat-Transparenz
+ * Description: Transparenzplattform für kommunale Mandate: Anträge, Ausschüsse, Termine, Budget, Berichte und redaktionell freigegebene Schnittstelle.
+ * Version: 1.0.0
+ * Requires at least: 6.4
+ * Requires PHP: 7.4
+ * Author: PIRATEN & Humanisten e.V.
+ * Text Domain: stadtrat-transparenz
+ */
+defined('ABSPATH') || exit;
+define('STP_DIR', plugin_dir_path(__FILE__));
+define('STP_URL', plugin_dir_url(__FILE__));
+define('STP_VERSION', '1.0.0');
+require_once STP_DIR . 'includes/model.php';
+require_once STP_DIR . 'includes/admin.php';
+require_once STP_DIR . 'includes/import.php';
+require_once STP_DIR . 'includes/public.php';
+
+add_action('init', 'stp_register_types');
+add_action('init', 'stp_register_shortcodes');
+add_action('admin_menu', 'stp_admin_menu');
+add_action('add_meta_boxes', 'stp_metaboxes');
+add_action('save_post', 'stp_save_meta', 10, 2);
+add_action('admin_post_stp_setup', 'stp_setup_action');
+add_action('admin_post_stp_sync', 'stp_sync_action');
+add_action('admin_post_stp_budget', 'stp_budget_action');
+add_action('stp_refresh_sources', 'stp_refresh_sources');
+add_action('rest_api_init', 'stp_rest_routes');
+add_action('wp_enqueue_scripts', 'stp_assets');
+add_filter('the_content', 'stp_single_content', 20);
+add_filter('theme_page_templates', 'stp_page_templates');
+add_filter('template_include', 'stp_template_include');
+register_activation_hook(__FILE__, function () {
+    stp_register_types();
+    flush_rewrite_rules();
+    if (!wp_next_scheduled('stp_refresh_sources')) {
+        wp_schedule_event(time() + 300, 'hourly', 'stp_refresh_sources');
+    }
+});
+register_deactivation_hook(__FILE__, function () {
+    wp_clear_scheduled_hook('stp_refresh_sources');
+    flush_rewrite_rules();
+});

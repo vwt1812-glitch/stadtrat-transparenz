@@ -1,0 +1,232 @@
+<?php
+defined('ABSPATH') || exit;
+
+function stp_assets() {
+    // Alles lokal, keine externen Fonts, JS-Bibliotheken oder Kalender-Requests beim Besucher.
+    wp_enqueue_style('stp-portal', STP_URL.'assets/portal.css', [], STP_VERSION);
+    wp_enqueue_script('stp-portal', STP_URL.'assets/portal.js', [], STP_VERSION, true);
+}
+function stp_register_shortcodes() {
+    foreach (['ueberblick','antraege','ausschuesse','termine','budget','sprechstunde','berichte'] as $name) {
+        add_shortcode('stadtrat_'.$name, function () use ($name) {
+            return '<div class="stp-widget stp-'.esc_attr($name).'">'.call_user_func('stp_render_'.$name).'</div>';
+        });
+    }
+}
+function stp_berlin() { return new DateTimeZone('Europe/Berlin'); }
+function stp_event_time($value) {
+    try { return new DateTimeImmutable($value, stp_berlin()); } catch (Exception $e) { return null; }
+}
+function stp_events($now = null) {
+    $data = get_option('stp_calendar', []);
+    $now = $now ?? time();
+    $events = [];
+    foreach ($data['events'] ?? [] as $event) {
+        $start = stp_event_time($event['start']);
+        $end = empty($event['end']) ? ($event['allDay'] && $start ? $start->modify('+1 day') : $start) : stp_event_time($event['end']);
+        if (!$start || !$end || $end->getTimestamp() <= $now) continue;
+        $event['timestamp'] = $start->getTimestamp();
+        $events[] = $event;
+    }
+    usort($events, function ($a,$b) { return $a['timestamp'] <=> $b['timestamp']; });
+    return $events;
+}
+function stp_event_label($event, $with_time = true) {
+    $start = stp_event_time($event['start']);
+    if (!$start) return '';
+    $end = !empty($event['end']) ? stp_event_time($event['end']) : null;
+    $label = wp_date('D, d.m.Y', $start->getTimestamp(), stp_berlin());
+    if (!$with_time) return $label;
+    if ($event['allDay']) {
+        $last = $end ? $end->modify('-1 day') : $start;
+        return $label.($last > $start?' bis '.wp_date('D, d.m.Y',$last->getTimestamp(),stp_berlin()):' · ganztägig');
+    }
+    $label .= ' · '.wp_date('H:i', $start->getTimestamp(), stp_berlin());
+    if ($end) {
+        $same = $start->setTimezone(stp_berlin())->format('Y-m-d') === $end->setTimezone(stp_berlin())->format('Y-m-d');
+        $label .= '–'.wp_date($same?'H:i':'d.m.Y H:i', $end->getTimestamp(), stp_berlin());
+    }
+    return $label.' Uhr';
+}
+function stp_event_row($event) {
+    return '<div class="stp-event"><time datetime="'.esc_attr($event['start']).'">'.esc_html(stp_event_label($event)).'</time><div><strong>'.esc_html($event['title']).'</strong>'.
+        ($event['location']?'<div class="stp-muted">'.esc_html($event['location']).'</div>':'').'</div></div>';
+}
+function stp_render_termine() {
+    $events = stp_events();
+    $data = get_option('stp_calendar', []);
+    if (!$data) return '<p>Kalender noch nicht geladen.</p>';
+    $h = $events ? implode('',array_map('stp_event_row',array_slice($events,0,5))) : '<p>Aktuell keine kommenden Termine eingetragen.</p>';
+    if (count($events)>5) $h .= '<details class="stp-more"><summary>Alle weiteren Termine anzeigen ('.(count($events)-5).')</summary>'.implode('',array_map('stp_event_row',array_slice($events,5))).'</details>';
+    if (!empty($data['updated'])) {
+        $updated = stp_event_time($data['updated']);
+        if ($updated) $h .= '<p class="stp-muted">Datenstand: '.esc_html(wp_date('d.m.Y H:i',$updated->getTimestamp(),stp_berlin())).' Uhr</p>';
+    }
+    return $h;
+}
+function stp_render_sprechstunde() {
+    foreach (stp_events() as $event) {
+        if (stripos($event['title'],'sprechstunde')!==false) return '<p><strong>Nächste Bürgersprechstunde:</strong> '.esc_html(stp_event_label($event)).($event['location']?' · '.esc_html($event['location']):'').'</p>';
+    }
+    return '<p>Gerade ist keine Bürgersprechstunde eingetragen. Schreib mir oder ruf an – dann finden wir einen Termin.</p>';
+}
+function stp_next_session($pattern, $events) {
+    if (!$pattern) return null;
+    // Nur redaktionelle Muster, Zeilenlänge und PCRE-Arbeit begrenzen.
+    if (strlen($pattern)>300) return null;
+    $regex = '~(*LIMIT_MATCH=10000)(*LIMIT_DEPTH=1000)'.str_replace('~','\~',$pattern).'~iu';
+    foreach ($events as $event) if (@preg_match($regex, $event['title']) === 1) return $event;
+    return null;
+}
+function stp_render_ausschuesse() {
+    $events = stp_events();
+    $posts = array_reverse(stp_posts('stp_gremium'));
+    if (!$posts) return '<p>Noch keine Gremien eingetragen.</p>';
+    $out = '';
+    foreach ($posts as $post) {
+        $next = stp_next_session(stp_meta($post->ID,'muster'),$events);
+        $url = stp_https(stp_meta($post->ID,'ris'));
+        $out .= '<details class="stp-record"><summary><span><small>'.esc_html(stp_meta($post->ID,'art')).'</small><strong>'.esc_html($post->post_title).'</strong></span>'.
+            '<span class="stp-record-side"><small>Nächste Sitzung</small>'.esc_html($next?stp_event_label($next):'Noch nicht im Kalender').'</span></summary>'.
+            '<div class="stp-record-body">'.wpautop(esc_html(stp_text($post))).($url?'<a href="'.esc_url($url).'">Sitzungen im Ratsinformationssystem</a>':'').'</div></details>';
+    }
+    return $out;
+}
+function stp_group_status($status) {
+    if (in_array($status,['angenommen','teilweise','beantwortet'],true)) return 'angenommen';
+    if ($status==='bericht') return 'bericht';
+    if ($status==='offen') return 'offen';
+    return 'abgelehnt';
+}
+function stp_motion_meta($id) {
+    $details = array_filter([stp_meta($id,'art'),stp_meta($id,'gremium')]);
+    $result = '<p class="stp-muted">'.esc_html(implode(' · ',$details)).'</p>';
+    $with = stp_meta($id,'mit');
+    if ($with) $result .= '<p>Gemeinsam mit '.esc_html($with).'</p>';
+    return $result;
+}
+function stp_motion_result($id) {
+    $out = '';
+    $result = stp_meta($id,'ergebnis');
+    if ($result) $out .= '<p><strong>Ergebnis:</strong> '.nl2br(esc_html($result)).'</p>';
+    $rows = stp_meta($id,'beratungen',[]);
+    if ($rows) {
+        $out .= '<div class="stp-ris"><strong>Beratungen laut Ratsinformationssystem:</strong><ul>';
+        foreach ($rows as $item) {
+            $label = implode(' · ',array_filter([$item['datum'],$item['gremium'],$item['top']?'TOP '.$item['top']:'',$item['beschluss'],$item['abstimmung']]));
+            $out .= '<li>'.($item['url']?'<a href="'.esc_url($item['url']).'">'.esc_html($label).'</a>':esc_html($label)).'</li>';
+        }
+        $out .= '</ul></div>';
+    }
+    foreach (stp_links(stp_meta($id,'links',[])) as $link) $out .= '<p class="stp-source"><a href="'.esc_url($link['url']).'">'.esc_html($link['label']).' ↗</a></p>';
+    return $out;
+}
+function stp_render_antraege() {
+    $posts = stp_dated_posts('stp_antrag');
+    if (!$posts) return '<p>Noch keine Anträge eingetragen.</p>';
+    $groups = ['alle'=>'Alle','offen'=>'Offen','angenommen'=>'Angenommen / beantwortet','bericht'=>'Bericht der Verwaltung','abgelehnt'=>'Abgelehnt / nicht übernommen'];
+    $counts = array_fill_keys(array_keys($groups),0);
+    $counts['alle'] = count($posts);
+    foreach ($posts as $post) $counts[stp_group_status(stp_status(stp_meta($post->ID,'status')))]++;
+    $out = '<p><strong>'.count($posts).' Anträge und Anfragen</strong></p><div class="stp-filter" role="group" aria-label="Statusfilter" hidden>';
+    foreach ($groups as $key=>$label) if ($counts[$key]) $out .= '<button type="button" data-stp-filter="'.esc_attr($key).'" aria-pressed="'.($key==='alle'?'true':'false').'">'.esc_html($label).' ('.$counts[$key].')</button>';
+    $out .= '</div>';
+    foreach ($posts as $post) {
+        $id = $post->ID;
+        $status = stp_status(stp_meta($id,'status'));
+        $out .= '<details class="stp-record stp-motion" data-stp-status="'.esc_attr(stp_group_status($status)).'"><summary><span><small class="stp-status stp-status-'.esc_attr($status).'">'.esc_html(stp_statuses()[$status]).'</small><strong>'.esc_html($post->post_title).'</strong></span>'.
+            '<span class="stp-record-side">'.esc_html(implode(' · ',array_filter([stp_meta($id,'nummer'),stp_date_label(stp_meta($id,'datum'))]))).'</span></summary><div class="stp-record-body">'.
+            stp_motion_meta($id).($post->post_content?wpautop(esc_html(stp_text($post))):'<p>Eine Zusammenfassung folgt.</p>').
+            stp_motion_result($id).'<p><a href="'.esc_url(get_permalink($post)).'">Einzelansicht →</a></p></div></details>';
+    }
+    return $out;
+}
+function stp_render_budget() {
+    $b = stp_budget(); $spent = stp_spent();
+    $out = '<div class="stp-metrics"><article><small>Aufwandsentschädigung · monatlich</small><strong>'.esc_html(stp_euro($b['entschaedigung'])).'</strong><p>Persönliches Einkommen als Stadtrat.</p></article>'.
+        '<article><small>Arbeitsbudget · monatlich</small><strong>'.esc_html(stp_euro($b['anspruch'])).'</strong><p>Für die politische Arbeit.</p></article></div>'.
+        '<div class="stp-budget-card"><small>Stand Arbeitsbudget · '.esc_html($b['stand'] ?: 'Noch nicht angegeben').'</small>'.
+        '<h3>Bisher ausgegeben: '.esc_html(stp_euro($spent)).'</h3><p>'.esc_html($b['text']).'</p>'.
+        '<dl><div><dt>Anspruch monatlich seit '.esc_html($b['seit']).'</dt><dd>'.esc_html(stp_euro($b['anspruch'])).'</dd></div>'.
+        '<div><dt>Bisher ausgezahlt</dt><dd>'.esc_html(stp_euro($b['ausgezahlt'])).'</dd></div>'.
+        '<div><dt>Bisher ausgegeben</dt><dd>'.esc_html(stp_euro($spent)).'</dd></div>'.
+        ($b['geplant']?'<div><dt>Geplante Verwendung</dt><dd>'.esc_html($b['geplant']).'</dd></div>':'').'</dl>';
+    $expenses = stp_dated_posts('stp_ausgabe');
+    if ($expenses) {
+        $out .= '<h4>Einzelne Ausgaben</h4><dl>';
+        foreach ($expenses as $post) $out .= '<div><dt>'.esc_html($post->post_title).' <small>'.esc_html(stp_date_label(stp_meta($post->ID,'datum'))).'</small></dt><dd>'.esc_html(stp_meta($post->ID,'betrag','') === '' ? 'Betrag noch nicht erfasst' : stp_euro(stp_meta($post->ID,'betrag',0))).'</dd></div>';
+        $out .= '</dl>';
+    }
+    return $out.'</div>';
+}
+function stp_render_ueberblick() {
+    $events = stp_events();
+    $motions = stp_dated_posts('stp_antrag'); $committees = stp_posts('stp_gremium'); $b = stp_budget();
+    $n = count(array_filter($events, function($event){return $event['timestamp'] <= time()+30*DAY_IN_SECONDS;}));
+    $cards = [
+        ['#termine',$n,'Termine in den nächsten 30 Tagen',$events?'Nächster: '.$events[0]['title'].' · '.stp_event_label($events[0],false):''],
+        ['#antraege',count($motions),'Anträge und Anfragen',$motions?'Neuester: '.$motions[0]->post_title:''],
+        ['#ausschuesse',count($committees),'Ausschüsse und Kommissionen',''],
+        ['#transparenz',stp_euro($b['anspruch']),'Arbeitsbudget monatlich','Bisher ausgegeben: '.stp_euro(stp_spent())],
+    ];
+    $h = '<div class="stp-metrics">';
+    foreach ($cards as [$anchor,$value,$label,$sub]) $h .= '<a class="stp-metric" href="'.esc_attr($anchor).'"><strong>'.esc_html($value).'</strong><span>'.esc_html($label).'</span>'.($sub?'<small>'.esc_html($sub).'</small>':'').'</a>';
+    return $h.'</div>';
+}
+function stp_render_berichte() {
+    $posts = stp_posts('stp_bericht');
+    if (!$posts) return '<p>Noch keine Berichte veröffentlicht.</p>';
+    $out = '';
+    foreach ($posts as $post) {
+        $out .= '<article class="stp-report"><small>'.esc_html(get_the_date('d.m.Y',$post)).'</small><h3><a href="'.esc_url(get_permalink($post)).'">'.esc_html($post->post_title).'</a></h3><p>'.esc_html(stp_summary($post)).'</p></article>';
+    }
+    return $out;
+}
+function stp_single_content($content) {
+    if (!is_singular('stp_antrag') || !in_the_loop() || !is_main_query() || post_password_required()) return $content;
+    $id = get_the_ID();
+    return '<div class="stp-widget"><p><strong>'.esc_html(stp_statuses()[stp_status(stp_meta($id,'status'))]).'</strong> · '.esc_html(stp_meta($id,'nummer')).' · '.esc_html(stp_date_label(stp_meta($id,'datum'))).'</p>'.
+        stp_motion_meta($id).$content.stp_motion_result($id).'</div>';
+}
+function stp_rest_routes() {
+    register_rest_route('stadtrat/v1','/freigaben', [
+        'methods'=>WP_REST_Server::READABLE,
+        'permission_callback'=>'__return_true',
+        'callback'=>'stp_freigaben',
+    ]);
+}
+function stp_freigaben() {
+    $posts = get_posts([
+        'post_type'=>['stp_antrag','stp_bericht'],'post_status'=>'publish','has_password'=>false,
+        'numberposts'=>-1,'meta_key'=>'_stp_teilen','meta_value'=>'1','orderby'=>'date','order'=>'DESC',
+    ]);
+    $items = [];
+    foreach ($posts as $post) {
+        // Expliziter zweiter Schutz, auch wenn ein anderes Plugin Query-Filter verändert.
+        if ($post->post_status !== 'publish' || $post->post_password || stp_meta($post->ID,'teilen') !== '1' ||
+            !in_array($post->post_type,['stp_antrag','stp_bericht'],true)) continue;
+        $is_motion = $post->post_type==='stp_antrag';
+        $items[] = [
+            'id'=>(int)$post->ID, 'type'=>$is_motion?'antrag':'bericht',
+            'title'=>$post->post_title, 'summary'=>stp_summary($post),
+            'date'=>$is_motion?(stp_meta($post->ID,'datum') ?: get_the_date('Y-m-d',$post)):get_the_date('Y-m-d',$post),
+            'modified_gmt'=>get_post_modified_time('c',true,$post),
+            'status'=>$is_motion?stp_statuses()[stp_status(stp_meta($post->ID,'status'))]:'',
+            'result'=>$is_motion?stp_meta($post->ID,'ergebnis'):'',
+            'url'=>get_permalink($post),
+        ];
+    }
+    usort($items,function($a,$b){return strcmp($b['date'],$a['date']) ?: ($b['id'] <=> $a['id']);});
+    $response = rest_ensure_response(['schema_version'=>1,'items'=>$items]);
+    // Rücknahme einer Freigabe soll am Quellserver unmittelbar gelten.
+    $response->header('Cache-Control','no-store, max-age=0');
+    return $response;
+}
+function stp_page_templates($templates) {
+    $templates['stp-portal.php'] = 'Stadtrat-Transparenz (eigenes Layout)';
+    return $templates;
+}
+function stp_template_include($template) {
+    if (is_page() && get_page_template_slug(get_queried_object_id()) === 'stp-portal.php') return STP_DIR.'includes/template.php';
+    return $template;
+}
