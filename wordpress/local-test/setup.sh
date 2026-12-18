@@ -166,9 +166,19 @@ if (!get_option("stp_local_test_ready")) {
     update_option("show_on_front","page");
     update_option("stp_local_test_ready",true,false);
 }
+if (!stp_page_map()) {
+    $result=stp_migrate_portal_pages(true);
+    if (is_wp_error($result)) WP_CLI::error($result->get_error_message());
+    WP_CLI::log($result);
+} elseif (!get_option("stp_multipage_published")) {
+    $result=stp_publish_portal_pages();
+    if (is_wp_error($result)) WP_CLI::error($result->get_error_message());
+    WP_CLI::log($result);
+}
 '
 wp rewrite structure '/%postname%/'
 wp rewrite flush
+wp plugin get stadtrat-transparenz --field=version
 compose up -d proxy
 # Prüfe die vom Docker-Daemon tatsächlich gesetzten Host-Portbindungen.
 # Beim geringsten unerwarteten Binding wird der eigene Proxy gestoppt.

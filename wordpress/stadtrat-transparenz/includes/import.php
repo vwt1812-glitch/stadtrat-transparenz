@@ -154,7 +154,7 @@ function stp_initial_import() {
             $home = stp_insert('page', 'seed:portal', 'Transparenzplattform Lukas Küffner', stp_home_blocks(), 'draft', []);
             if (!is_wp_error($home) && $home) update_post_meta($home, '_wp_page_template', 'stp-portal.php');
         }
-        if (is_wp_error($home) || !$home) $errors++; else update_option('stp_portal_page', $home);
+        if (is_wp_error($home) || !$home) $errors++; else if (!stp_page_map()) update_option('stp_portal_page', $home);
         $legal = stp_find('page', 'seed:impressum');
         if (!$legal) $legal = stp_insert('page', 'seed:impressum', 'Impressum – Stadtrat', stp_legal_blocks(), 'draft', []);
         if (is_wp_error($legal) || !$legal) $errors++; else update_option('stp_legal_page', $legal);

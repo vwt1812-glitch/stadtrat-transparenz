@@ -22,6 +22,27 @@ stp_test(stp_portal_id()===0,'Standard-Theme deaktiviert eigenes Layout auch fü
 update_post_meta($portal,'_wp_page_template','stp-portal.php');
 wp_update_post(['ID'=>$portal,'post_status'=>'draft']);
 stp_test(get_post_field('post_content',$portal)===$original_blocks,'Blockinhalte bleiben beim Layoutwechsel unverändert');
+// Simulate an existing 1.3 portal with locally edited blocks before migration.
+$edited_blocks=str_replace('Jeder Antrag und jede Anfrage','Redaktionell angepasste Einleitung: Jeder Antrag und jede Anfrage',$original_blocks).stp_paragraph('Zusätzlicher Startseitentext bleibt erhalten.');
+wp_update_post(wp_slash(['ID'=>$portal,'post_content'=>$edited_blocks,'post_status'=>'publish']));
+update_option('show_on_front','page'); update_option('page_on_front',$portal);
+$result=stp_migrate_portal_pages(false);
+stp_test(!is_wp_error($result) && count(stp_page_map())===6,'Sechs echte WordPress-Seiten aus vorhandenem Portal erstellt');
+$map=stp_page_map();
+stp_test(get_option('stp_portal_page')==$portal && (int)get_option('page_on_front')===$portal,'Vorbereitung verändert aktuelle öffentliche Startseite nicht');
+foreach ($map as $id) stp_test(get_post_status($id)==='draft','Neue Seite bleibt zunächst Entwurf');
+stp_test(strpos(get_post_field('post_content',$map['antraege']),'Redaktionell angepasste Einleitung')!==false,'Individuell bearbeitete Abschnittstexte übernommen');
+stp_test(strpos(get_post_field('post_content',$map['home']),'Zusätzlicher Startseitentext bleibt erhalten.')!==false,'Zusätzliche Blöcke bleiben auf der Startseite');
+stp_test(strpos(get_post_field('post_content',$map['home']),'stadtrat_start')!==false && strpos(get_post_field('post_content',$map['home']),'stadtrat_antraege')===false,'Startseite zeigt Aktivitätsübersicht statt vollständigem Archiv');
+stp_test(stp_has_primary_heading(parse_blocks(get_post_field('post_content',$map['antraege']))),'Antragsseite hat Hauptüberschrift');
+stp_test(!is_wp_error(stp_publish_portal_pages()) && (int)get_option('page_on_front')===$map['home'],'Aktivierung wechselt nur bisherige Portal-Startseite');
+stp_test(get_post_status($portal)==='draft' && get_post_field('post_content',$portal)===$edited_blocks,'Alte Startseite als vollständiger unveränderter Entwurf erhalten');
+$antraege_edited=get_post_field('post_content',$map['antraege']).stp_paragraph('Eigene Anpassung nach Umstellung.');
+wp_update_post(wp_slash(['ID'=>$map['antraege'],'post_content'=>$antraege_edited]));
+stp_migrate_portal_pages(true);
+stp_test(stp_page_map()===$map && get_post_field('post_content',$map['antraege'])===$antraege_edited,'Wiederholte Umstellung überschreibt keine Seiten');
+stp_initial_import();
+stp_test((int)get_option('stp_portal_page')===$map['home'],'Erneuter Datenimport reaktiviert alte Startseite nicht');
 $feed = stp_public_items()->get_data();
 stp_test($feed['schema_version']===2 && count($feed['items'])===6,'Allgemeine Schnittstelle zeigt sechs öffentliche Anträge');
 stp_test(!isset(stp_fields('stp_antrag')['teilen']) && stp_fields('stp_bericht')===[], 'Keine Vereins-Freigabe auf der Mandatsinstallation');
@@ -43,6 +64,7 @@ stp_test(!is_wp_error($test),'Testentwurf erstellt');
 stp_set($test,'teilen','1'); // Alte gespeicherte Freigaben aus 1.0 sind ohne Bedeutung.
 stp_test(count(stp_public_items()->get_data()['items'])===6,'Entwurf auch mit altem Freigabewert nicht öffentlich');
 stp_test(count(stp_test_feed('berichte')->channel->item)===0,'Entwurf nicht im RSS-Feed');
+stp_test(strpos(stp_render_start(),'Test-Bericht &amp; Aktualität')===false,'Startseiten-Aktivität enthält keine Entwürfe');
 wp_update_post(['ID'=>$test,'post_status'=>'publish','post_password'=>'test']);
 stp_test(count(stp_public_items()->get_data()['items'])===6,'Passwortgeschützter Bericht bleibt intern');
 stp_test(count(stp_test_feed('berichte')->channel->item)===0,'Passwortgeschützter Bericht nicht im RSS-Feed');
@@ -93,7 +115,7 @@ wp_trash_post($expense);
 stp_test(stp_spent()===0,'Unveröffentlichte Ausgaben ausgeschlossen');
 $calendar = stp_calendar_data(['events'=>[['title'=>'Geheim','location'=>'nicht öffentlich','allDay'=>true,'start'=>'2027-01-01','end'=>'2027-01-02','class'=>'PRIVATE']]]);
 stp_test($calendar['events'][0]['title']==='Interner Termin' && $calendar['events'][0]['location']==='', 'Privattermin redigiert');
-foreach (['antraege','ausschuesse','termine','budget','ueberblick','berichte','sprechstunde'] as $shortcode) {
+foreach (['antraege','ausschuesse','termine','budget','ueberblick','berichte','sprechstunde','start'] as $shortcode) {
     stp_test(strpos(do_shortcode('[stadtrat_'.$shortcode.']'),'stp-widget')!==false,'Shortcode '.$shortcode.' rendert');
 }
 $original_budget = get_option('stp_budget');

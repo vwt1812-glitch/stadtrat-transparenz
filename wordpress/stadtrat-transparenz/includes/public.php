@@ -7,7 +7,7 @@ function stp_assets() {
     wp_enqueue_script('stp-portal', STP_URL.'assets/portal.js', [], STP_VERSION, true);
 }
 function stp_register_shortcodes() {
-    foreach (['ueberblick','antraege','ausschuesse','termine','budget','sprechstunde','berichte'] as $name) {
+    foreach (['ueberblick','antraege','ausschuesse','termine','budget','sprechstunde','berichte','start'] as $name) {
         add_shortcode('stadtrat_'.$name, function () use ($name) {
             return '<div class="stp-widget stp-'.esc_attr($name).'">'.call_user_func('stp_render_'.$name).'</div>';
         });
@@ -31,15 +31,20 @@ function stp_events($now = null) {
     usort($events, function ($a,$b) { return $a['timestamp'] <=> $b['timestamp']; });
     return $events;
 }
+function stp_german_date($date) {
+    $date=$date->setTimezone(stp_berlin());
+    $weekdays=['Mo.','Di.','Mi.','Do.','Fr.','Sa.','So.'];
+    return $weekdays[(int)$date->format('N')-1].', '.$date->format('d.m.Y');
+}
 function stp_event_label($event, $with_time = true) {
     $start = stp_event_time($event['start']);
     if (!$start) return '';
     $end = !empty($event['end']) ? stp_event_time($event['end']) : null;
-    $label = wp_date('D, d.m.Y', $start->getTimestamp(), stp_berlin());
+    $label = stp_german_date($start);
     if (!$with_time) return $label;
     if ($event['allDay']) {
         $last = $end ? $end->modify('-1 day') : $start;
-        return $label.($last > $start?' bis '.wp_date('D, d.m.Y',$last->getTimestamp(),stp_berlin()):' · ganztägig');
+        return $label.($last > $start?' bis '.stp_german_date($last):' · ganztägig');
     }
     $label .= ' · '.wp_date('H:i', $start->getTimestamp(), stp_berlin());
     if ($end) {
@@ -128,18 +133,23 @@ function stp_render_antraege() {
     $counts = array_fill_keys(array_keys($groups),0);
     $counts['alle'] = count($posts);
     foreach ($posts as $post) $counts[stp_group_status(stp_status(stp_meta($post->ID,'status')))]++;
-    $out = '<div class="stp-filter" role="group" aria-label="Statusfilter" hidden>';
+    $years=[];
+    foreach ($posts as $post) { $year=substr(stp_meta($post->ID,'datum'),0,4); if (preg_match('/^\d{4}$/D',$year)) $years[$year]=$year; }
+    krsort($years);
+    $out = '<div class="stp-archive-controls" hidden><div class="stp-search-row"><label class="stp-search-label">Anträge durchsuchen<input class="stp-motion-search" type="search" placeholder="Titel, Thema oder Aktenzeichen …" autocomplete="off"></label><label>Jahr<select class="stp-motion-year"><option value="alle">Alle Jahre</option>';
+    foreach ($years as $year) $out .= '<option value="'.esc_attr($year).'">'.esc_html($year).'</option>';
+    $out .= '</select></label></div><div class="stp-filter" role="group" aria-label="Statusfilter" hidden>';
     foreach ($groups as $key=>$label) if ($counts[$key]) $out .= '<button type="button" data-stp-filter="'.esc_attr($key).'" aria-pressed="'.($key==='alle'?'true':'false').'">'.esc_html($label).' ('.$counts[$key].')</button>';
-    $out .= '</div>';
+    $out .= '</div><p class="stp-filter-count" role="status" aria-live="polite"></p></div>';
     foreach ($posts as $post) {
         $id = $post->ID;
         $status = stp_status(stp_meta($id,'status'));
-        $out .= '<details class="stp-record stp-motion" data-stp-status="'.esc_attr(stp_group_status($status)).'"><summary><span><small class="stp-status stp-status-'.esc_attr($status).'">'.esc_html(stp_statuses()[$status]).'</small><strong>'.esc_html($post->post_title).'</strong></span>'.
+        $out .= '<details class="stp-record stp-motion" data-stp-status="'.esc_attr(stp_group_status($status)).'" data-stp-year="'.esc_attr(substr(stp_meta($id,'datum'),0,4)).'"><summary><span><small class="stp-status stp-status-'.esc_attr($status).'">'.esc_html(stp_statuses()[$status]).'</small><strong>'.esc_html($post->post_title).'</strong></span>'.
             '<span class="stp-record-side">'.esc_html(implode(' · ',array_filter([stp_meta($id,'nummer'),stp_date_label(stp_meta($id,'datum'))]))).'</span></summary><div class="stp-record-body">'.
             stp_motion_meta($id).($post->post_content?wpautop(esc_html(stp_text($post))):'<p>Eine Zusammenfassung folgt.</p>').
             stp_motion_result($id).'<p><a href="'.esc_url(get_permalink($post)).'">Einzelansicht →</a></p></div></details>';
     }
-    return $out;
+    return $out.'<p class="stp-filter-empty stp-empty" hidden>Keine passenden Anträge gefunden.</p><button class="stp-load-more" type="button" hidden>Weitere Anträge anzeigen</button>';
 }
 function stp_render_budget() {
     $b = stp_budget(); $spent = stp_spent();
@@ -172,8 +182,28 @@ function stp_render_ueberblick() {
         ['#transparenz',stp_euro($b['anspruch']),'Arbeitsbudget monatlich','Bisher ausgegeben: '.stp_euro(stp_spent())],
     ];
     $h = '<div class="stp-metrics">';
-    foreach ($cards as [$anchor,$value,$label,$sub]) $h .= '<a class="stp-metric" href="'.esc_attr($anchor).'"><strong>'.esc_html($value).'</strong><span>'.esc_html($label).'</span>'.($sub?'<small>'.esc_html($sub).'</small>':'').'</a>';
+    foreach ($cards as [$anchor,$value,$label,$sub]) $h .= '<a class="stp-metric" href="'.esc_url(stp_section_url(substr($anchor,1))).'"><strong>'.esc_html($value).'</strong><span>'.esc_html($label).'</span>'.($sub?'<small>'.esc_html($sub).'</small>':'').'</a>';
     return $h.'</div>';
+}
+function stp_render_start() {
+    $items=array_slice(stp_public_content_items(),0,3);
+    $events=array_slice(stp_events(),0,3);
+    $out='<div class="stp-home-grid"><section class="stp-latest" aria-labelledby="stp-latest-title"><div class="stp-home-heading"><h2 id="stp-latest-title">Aktuell aus dem Stadtrat</h2><a href="'.esc_url(stp_section_url('berichte',false)).'">Alle Berichte →</a></div>';
+    if (!$items) $out.='<p class="stp-empty">Noch keine Anträge oder Berichte veröffentlicht.</p>';
+    foreach ($items as $item) {
+        $motion=$item['type']==='antrag';
+        $status=$motion?stp_status(stp_meta($item['id'],'status')):'';
+        $image=!$motion && has_post_thumbnail($item['id'])?get_the_post_thumbnail($item['id'],'medium',['loading'=>'lazy','alt'=>'']):'';
+        $out.='<article class="stp-latest-item'.($image?' stp-latest-with-image':'').'">'.($image?'<div class="stp-latest-image">'.$image.'</div>':'').
+            '<div><div class="stp-latest-meta"><span>'.($motion?'Antrag':'Bericht').'</span><time datetime="'.esc_attr($item['date']).'">'.esc_html(stp_date_label($item['date'])).'</time>'.
+            ($motion?'<span class="stp-status stp-status-'.esc_attr($status).'">'.esc_html($item['status']).'</span>':'').'</div>'.
+            '<h3><a href="'.esc_url($item['url']).'">'.esc_html($item['title']).'</a></h3>'.($item['summary']?'<p>'.esc_html(wp_trim_words($item['summary'],19)).'</p>':'').'</div></article>';
+    }
+    $out.='<a class="stp-text-link" href="'.esc_url(stp_section_url('antraege',false)).'">Alle Anträge und Anfragen →</a></section><aside class="stp-upcoming" aria-labelledby="stp-upcoming-title"><h2 id="stp-upcoming-title">Nächste Termine</h2>';
+    if (!$events) $out.='<p>Aktuell keine kommenden Termine eingetragen.</p>';
+    foreach ($events as $event) $out.=stp_event_row($event);
+    $out.='<a class="stp-text-link" href="'.esc_url(stp_section_url('termine',false)).'">Zum vollständigen Kalender →</a></aside></div>';
+    return $out;
 }
 function stp_render_berichte() {
     $posts = stp_posts('stp_bericht');

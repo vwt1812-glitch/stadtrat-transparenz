@@ -33,6 +33,30 @@ function stp_dashboard() {
     <?php if ($page_id && get_post($page_id)): ?>
     <p><a class="button" href="<?php echo esc_url(get_edit_post_link($page_id)); ?>">Transparenzseite im Block-Editor bearbeiten</a></p>
     <?php else: ?><p>Noch keine Startseite importiert.</p><?php endif; ?>
+    <?php if (stp_page_map()): ?>
+        <h2>Portalseiten bearbeiten</h2>
+        <ul><?php foreach (stp_page_specs() as $key=>$spec): $id=stp_page_map()[$key]??0; if (!$id || !current_user_can('edit_post',$id)) continue; ?>
+            <li><a href="<?php echo esc_url(get_edit_post_link($id)); ?>"><?php echo esc_html($spec[0]); ?></a> · <?php echo esc_html(get_post_status_object(get_post_status($id))->label ?? '–'); ?></li>
+        <?php endforeach; ?></ul>
+        <?php $previous=(int)get_option('stp_previous_portal_page'); if ($previous && current_user_can('edit_post',$previous)): ?>
+            <p><a href="<?php echo esc_url(get_edit_post_link($previous)); ?>">Bisherige Startseite (unveränderte Sicherung)</a></p>
+        <?php endif; ?>
+        <?php if (current_user_can('manage_options') && !get_option('stp_multipage_published')): ?>
+        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+            <?php wp_nonce_field('stp_pages'); ?><input type="hidden" name="action" value="stp_pages"><input type="hidden" name="mode" value="publish">
+            <label><input type="checkbox" name="confirm" value="1" required> Ich habe die neuen Seiten geprüft und möchte sie veröffentlichen. War das alte Portal die Startseite, wird es ersetzt; die bisherige Seite bleibt als Entwurf erhalten.</label>
+            <?php submit_button('Portalseiten veröffentlichen', 'primary'); ?>
+        </form>
+        <?php endif; ?>
+    <?php elseif ($page_id && current_user_can('manage_options')): ?>
+        <h2>Mehrseitiges Portal einrichten</h2>
+        <p>Erstellt sechs editierbare Seiten als Entwürfe aus der bisherigen Seite. Die alte Seite, Beiträge und Einstellungen bleiben zunächst unverändert. Nach Prüfung kannst du alle Portalseiten veröffentlichen.</p>
+        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+            <?php wp_nonce_field('stp_pages'); ?><input type="hidden" name="action" value="stp_pages"><input type="hidden" name="mode" value="create">
+            <label><input type="checkbox" name="confirm" value="1" required> Seiten aus bisherigen Inhalten erstellen.</label>
+            <?php submit_button('Mehrseitiges Portal vorbereiten', 'secondary'); ?>
+        </form>
+    <?php endif; ?>
     <h2>Automatische Aktualisierung</h2>
     <p>GitHub erzeugt wie bisher die öffentlichen Kalender- und RIS-Daten. WordPress übernimmt stündlich deren letzten Stand. Neue gefundene Anträge werden Entwürfe; bestehende redaktionelle Angaben bleiben erhalten.</p>
     <ul><li>Kalender: <?php echo esc_html($log['calendar'] ?? 'Noch nicht abgerufen'); ?> · Datenstand: <?php echo esc_html($calendar['updated'] ?? '–'); ?></li>
@@ -157,4 +181,13 @@ function stp_sync_action() {
     check_admin_referer('stp_sync');
     stp_refresh_sources();
     wp_safe_redirect(add_query_arg('stp_done', 'Abgleich beendet. Einzelstatus siehe unten.', admin_url('admin.php?page=stp-dashboard'))); exit;
+}
+
+function stp_pages_action() {
+    if (!current_user_can('manage_options')) wp_die('Keine Berechtigung.', '', ['response'=>403]);
+    check_admin_referer('stp_pages');
+    if (empty($_POST['confirm'])) wp_die('Bitte Umstellung bestätigen.');
+    $mode=isset($_POST['mode']) && is_string($_POST['mode']) ? sanitize_key(wp_unslash($_POST['mode'])) : '';
+    $result=$mode==='create'?stp_migrate_portal_pages(false):($mode==='publish'?stp_publish_portal_pages():new WP_Error('stp_mode','Unbekannte Aktion.'));
+    wp_safe_redirect(add_query_arg('stp_done',is_wp_error($result)?$result->get_error_message():$result,admin_url('admin.php?page=stp-dashboard'))); exit;
 }

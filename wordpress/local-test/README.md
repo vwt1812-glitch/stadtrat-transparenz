@@ -53,3 +53,15 @@ Bei einer späteren Änderung der lokalen IP (DHCP) bleibt das Setup stehen, sta
 ## Überprüfung
 
 Das Skript testet den RSS-Abruf intern durch den eigenen Proxy. Auf dem eigenen Handy/Laptop im selben Heimnetz die ausgegebene Startseiten- und RSS-URL aufrufen. Aufruf aus einem anderen VPN/Subnetz ist absichtlich nicht freigegeben. Keine öffentliche Adresse verwenden.
+
+## Aktualisierung auf Version 1.4
+
+Im ursprünglichen Git-Checkout auf dem Pi ausführen:
+
+```bash
+cd ~/stadtrat-transparenz-test-src
+git pull --ff-only
+bash wordpress/local-test/setup.sh
+```
+
+Mit `j` bestätigen. Das Skript richtet einmalig die sechs Portalseiten ein, verschiebt die Startseitenrolle auf die neue Seite und bewahrt die bisherige, vollständige Startseite als Entwurf. Das gilt auch für vorhandene redaktionelle Texte. Anträge, Berichte, Kalender, Budget, Zugangsdaten, Datenbank, LAN-IP und Port werden beibehalten. Bei weiteren Updates bleiben die neuen Seiten unverändert. Version 1.4.0 wird im Terminal angezeigt. Die Seite weiterhin unter der bisherigen LAN-Adresse öffnen. Bei einem stark individuell umgebauten ursprünglichen Startseiten-Layout kann die automatische Aufteilung mit einem Hinweis abbrechen; die bisherige Seite bleibt erhalten.
