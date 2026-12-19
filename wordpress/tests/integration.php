@@ -26,6 +26,11 @@ stp_test($portrait_tag->get_attribute('src')===$portrait_full[0] && $portrait_ta
 $custom_profile=$profile_block;
 $custom_profile['innerBlocks'][0]['attrs']['id']=$portrait_id+1;
 stp_test(stp_profile_full_portrait($legacy_portrait,$custom_profile)===$legacy_portrait,'Andere redaktionelle Bildauswahl wird nicht ersetzt');
+$affiliation='<p>Stadtrat seit Mai 2026 · Wahlvorschlag: PIRATEN &amp; Humanisten e.V.</p>';
+$logo_html=stp_profile_affiliation_logo($affiliation,$profile_block);
+stp_test(strpos($logo_html,'stp-affiliation-logo')!==false && strpos($logo_html,'<a ')===false,'Kleines nicht verlinktes Vereinslogo nur im sachlichen Profil');
+stp_test(stp_profile_affiliation_logo($affiliation,['attrs'=>['className'=>'stp-budget']])===$affiliation,'Kein Vereinslogo in der Budgetansicht');
+
 
 stp_test(stp_portal_id()===0,'Portalentwurf aktiviert kein Layout für andere Seiten');
 wp_update_post(['ID'=>$portal,'post_status'=>'publish']);
@@ -87,6 +92,14 @@ stp_test(!is_wp_error(stp_migrate_mandate_identity()),'Mandatsdarstellung aktual
 $updated_identity=get_post_field('post_content',$map['home']);
 stp_test(strpos($updated_identity,'Meine Arbeit im Nürnberger Stadtrat')!==false && strpos($updated_identity,'Redaktioneller Zusatz für den Identitätstest.')!==false,'Nur Standardtext aktualisiert; eigener Zusatz erhalten');
 wp_update_post(wp_slash(['ID'=>$map['home'],'post_content'=>$identity_snapshot]));
+$short_profile=str_replace(stp_mandate_contact_links(),stp_mandate_contact_links_176(),$identity_snapshot).stp_paragraph('Dieser eigene Text bleibt erhalten.');
+wp_update_post(wp_slash(['ID'=>$map['home'],'post_content'=>$short_profile]));
+delete_option('stp_profile_social_177');
+stp_test(!is_wp_error(stp_migrate_profile_social_links()),'Social-Media-Standardlinks restauriert');
+$restored_profile=get_post_field('post_content',$map['home']);
+stp_test(strpos($restored_profile,'https://instagram.com/vwt1812')!==false && strpos($restored_profile,'Dieser eigene Text bleibt erhalten.')!==false,'Vier Standardkanäle im bestehenden Profil ohne Verlust eigener Texte');
+wp_update_post(wp_slash(['ID'=>$map['home'],'post_content'=>$identity_snapshot]));
+
 $feed = stp_public_items()->get_data();
 stp_test($feed['schema_version']===2 && count($feed['items'])===6,'Allgemeine Schnittstelle zeigt sechs öffentliche Anträge');
 stp_test(!isset(stp_fields('stp_antrag')['teilen']) && stp_fields('stp_bericht')===[], 'Keine Vereins-Freigabe auf der Mandatsinstallation');

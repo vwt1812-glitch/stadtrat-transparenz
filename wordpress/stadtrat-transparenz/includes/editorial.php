@@ -338,3 +338,17 @@ function stp_profile_full_portrait($html, $block) {
     }
     return $image->get_updated_html();
 }
+
+
+/** Show the existing association artwork only as a subordinate, non-linking
+ * illustration beside the factual election affiliation in the personal profile.
+ * The text is still the editable WordPress source, and the asset is local. */
+function stp_profile_affiliation_logo($html, $block) {
+    $classes=preg_split('/\s+/', $block['attrs']['className']??'', -1, PREG_SPLIT_NO_EMPTY);
+    if (!in_array('stp-profile',$classes,true)) return $html;
+    $role='Stadtrat seit Mai 2026 · Wahlvorschlag: PIRATEN &amp; Humanisten e.V.';
+    $needle='>'.$role.'</p>';
+    if (substr_count($html,$needle)!==1) return $html;
+    $logo='<span class="stp-affiliation-mark"><img class="stp-affiliation-logo" src="'.esc_url(STP_URL.'assets/logo.png').'" alt="" width="1323" height="341"></span>';
+    return str_replace($needle,'>'.$role.$logo.'</p>',$html);
+}

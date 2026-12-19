@@ -233,7 +233,8 @@ function stp_legal_blocks() {
         stp_heading('Hinweis',3).stp_paragraph('Dies ist die persönliche Website von Lukas Küffner als ehrenamtliches Mitglied des Nürnberger Stadtrats. Es handelt sich nicht um ein Angebot der Stadt Nürnberg.');
 }
 
-function stp_mandate_contact_links() { return '<!-- wp:paragraph --><p><a href="mailto:lukas.kueffner@stadt.nuernberg.de">E-Mail</a> · <a href="tel:+4915678363792">01567 8363792</a></p><!-- /wp:paragraph -->'; }
+function stp_mandate_contact_links_176() { return '<!-- wp:paragraph --><p><a href="mailto:lukas.kueffner@stadt.nuernberg.de">E-Mail</a> · <a href="tel:+4915678363792">01567 8363792</a></p><!-- /wp:paragraph -->'; }
+function stp_mandate_contact_links() { return '<!-- wp:paragraph --><p><a href="mailto:lukas.kueffner@stadt.nuernberg.de">E-Mail</a> · <a href="tel:+4915678363792">01567 8363792</a> · <a href="https://piraten-partei.social/@vwt1812" rel="me">Mastodon</a> · <a href="https://x.com/vwt1812">X</a> · <a href="https://instagram.com/vwt1812">Instagram</a> · <a href="https://bsky.app/profile/vwt1812.bsky.social">Bluesky</a></p><!-- /wp:paragraph -->'; }
 // Replace only unchanged, known seed blocks, never whole pages. Gutenberg edits
 // and the archived pre-migration page remain untouched.
 function stp_migrate_mandate_identity() {
@@ -249,7 +250,6 @@ function stp_migrate_mandate_identity() {
         '>Mein Stadtratsalltag – sichtbar statt versteckt.</h1>'=>'>Öffentliche Termine meiner Stadtratsarbeit</h1>',
         '>Mein Stadtratsalltag – sichtbar statt versteckt.</h2>'=>'>Öffentliche Termine meiner Stadtratsarbeit</h2>',
         '>Sitzungen, Ausschüsse, Vorbereitungen und Gespräche. Nicht jeder Termin ist öffentlich – der Kalender zeigt vor allem, woran ich arbeite.</p>'=>'>Hier stehen öffentliche Sitzungen und geprüfte Termine mit Bezug zu meiner Stadtratsarbeit. Private und vereinsbezogene Termine gehören nicht in diesen Kalender.</p>',
-        '<!-- wp:paragraph --><p><a href="mailto:lukas.kueffner@stadt.nuernberg.de">E-Mail</a> · <a href="tel:+4915678363792">01567 8363792</a> · <a href="https://piraten-partei.social/@vwt1812" rel="me">Mastodon</a> · <a href="https://x.com/vwt1812">X</a> · <a href="https://instagram.com/vwt1812">Instagram</a> · <a href="https://bsky.app/profile/vwt1812.bsky.social">Bluesky</a></p><!-- /wp:paragraph -->'=>stp_mandate_contact_links(),
     ];
     foreach (array_unique(array_filter($ids)) as $id) {
         if (get_post_type($id)!=='page' || !in_array(get_post_status($id),['draft','publish'],true) || get_post_field('post_password',$id) || get_page_template_slug($id)!=='stp-portal.php') continue;
@@ -262,6 +262,33 @@ function stp_migrate_mandate_identity() {
     if ($ids && array_filter($ids)) update_option('stp_mandate_identity_176',true,false);
     return true;
 }
+// Restore the exact shortened 1.7.6 contact block, preserving all other
+// editorial text and any deliberately changed contact details.
+function stp_migrate_profile_social_links() {
+    if (get_option('stp_profile_social_177')) return true;
+    $map=stp_page_map();
+    $id=(int)($map['home']??get_option('stp_portal_page'));
+    if (!$id || get_post_type($id)!=='page' || !in_array(get_post_status($id),['draft','publish'],true) || get_post_field('post_password',$id) || get_page_template_slug($id)!=='stp-portal.php') return true;
+    $old=get_post_field('post_content',$id);
+    $needle=stp_mandate_contact_links_176();
+    // Restrict replacement to the exact seed paragraph in the active profile.
+    $blocks=parse_blocks($old);
+    $has_profile=false;
+    foreach ($blocks as $block) {
+        if (($block['attrs']['anchor']??'')!=='start') continue;
+        foreach ($block['innerBlocks']??[] as $child) {
+            if (!in_array('stp-profile',preg_split('/\s+/',$child['attrs']['className']??'',-1,PREG_SPLIT_NO_EMPTY),true)) continue;
+            if (strpos(serialize_block($child),$needle)!==false) $has_profile=true;
+        }
+    }
+    if ($has_profile && substr_count($old,$needle)===1) {
+        $result=wp_update_post(wp_slash(['ID'=>$id,'post_content'=>str_replace($needle,stp_mandate_contact_links(),$old)]),true);
+        if (is_wp_error($result) || !$result) return is_wp_error($result)?$result:new WP_Error('stp_social_update','Profilkontakte konnten nicht aktualisiert werden.');
+    }
+    update_option('stp_profile_social_177',true,false);
+    return true;
+}
 function stp_maybe_migrate_mandate_identity() {
-    if (current_user_can('manage_options')) stp_migrate_mandate_identity();
+    if (!current_user_can('manage_options')) return;
+    if (!is_wp_error(stp_migrate_mandate_identity())) stp_migrate_profile_social_links();
 }

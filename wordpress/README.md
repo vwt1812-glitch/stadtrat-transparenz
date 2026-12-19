@@ -1,6 +1,6 @@
 # Stadtrat-Transparenz für WordPress
 
-Die WordPress-Migration basiert auf `main` (Datenstand 18.12.2026), nicht auf offenen Pull Requests. Die statische GitHub-Pages-Seite bleibt unverändert. Ein Mandatsplugin (Version 1.7.6) mit öffentlichen RSS-Feeds, keine ACF-/Elementor-/Premium-Abhängigkeit, PHP ab 7.4, WordPress ab 6.4 (für Betrieb aktuelle unterstützte Versionen verwenden).
+Die WordPress-Migration basiert auf `main` (Datenstand 18.12.2026), nicht auf offenen Pull Requests. Die statische GitHub-Pages-Seite bleibt unverändert. Ein Mandatsplugin (Version 1.7.7) mit öffentlichen RSS-Feeds, keine ACF-/Elementor-/Premium-Abhängigkeit, PHP ab 7.4, WordPress ab 6.4 (für Betrieb aktuelle unterstützte Versionen verwenden).
 
 ## Installation auf der Stadtratsseite
 
@@ -154,3 +154,9 @@ Beim Update des Plugins bleiben bestehende Blockinhalte, Texte, Medien, Anträge
 - Eigenständige Identität ohne Vereinslogo im Kopf und Fuß; Vereinszugehörigkeit nur als sachliche Profil-/Impressumsinformation. Unveränderte Standardabsätze der aktiven Seiten werden bei Update aktualisiert; individuelle Bearbeitungen bleiben bestehen. Die bisherigen gemischten Social-Media-Standardlinks werden entfernt, bis getrennte Mandatskanäle feststehen.
 - Kalender: bekannte kommunale Sitzungstypen, weitere Termine erst nach Einzelprüfung unter Stadtrat → Kalenderfreigabe (Administrator). Private und intern markierte Termine werden nicht freigegeben. Der Quellkalender wird nicht gelöscht.
 - [LIVEGANG.md](LIVEGANG.md) enthält konkrete Empfehlungen und Quellen zur Finanzierung von Hosting und Mitarbeiterzeit sowie eine Vorlage für die schriftliche Klärung mit den Zentralen Diensten. Das Update stellt keine verbindliche Kostenzusage dar.
+
+### Version 1.7.7 – Zugehörigkeit und persönliche Social-Media-Profile
+
+- Das unveränderte Vereinslogo ist als kleines, nicht verlinktes Zeichen beim sachlichen Wahlvorschlag im persönlichen Profil auf Startseite und „Über mich“ sichtbar. Kein Logo in Kopf-/Fußzeile und Budgetübersicht.
+- Die bisherigen Links zu Mastodon, X, Instagram und Bluesky erscheinen wieder bei den Kontaktangaben. Bei bereits installierter Version 1.7.6 wird nur der exakt unveränderte, verkürzte Standard-Kontaktblock im Profil aktualisiert; redaktionelle Änderungen bleiben erhalten.
+- Verlinkung per normalem externem Link; die Zweckbindung von Mitarbeiterzeit und mandatsbezogenen Beiträgen auf ggf. gemischt genutzten persönlichen Kanälen bleibt zu beachten. Die konkrete Abrechnung mit den Zentralen Diensten abstimmen.

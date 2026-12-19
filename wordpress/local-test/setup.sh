@@ -182,6 +182,8 @@ if (!get_option("stp_editorial_ready")) {
 }
 $result=stp_migrate_mandate_identity();
 if (is_wp_error($result)) WP_CLI::error($result->get_error_message());
+$result=stp_migrate_profile_social_links();
+if (is_wp_error($result)) WP_CLI::error($result->get_error_message());
 $result=stp_prepare_launch_pages();
 if (is_wp_error($result)) WP_CLI::error($result);
 WP_CLI::log($result);

@@ -16,11 +16,17 @@ with sync_playwright() as pw:
         assert response and response.ok
         assert page.locator('body.stp-portal-landing.stp-multipage').count()==1
         assert page.locator('main h1').count()==1
-        portrait=page.locator('.stp-hero .stp-profile img')
+        portrait=page.locator('.stp-hero .stp-profile figure img')
         assert portrait.evaluate('img => img.complete && img.naturalWidth >= 720')
         assert portrait.evaluate('img => !/-[0-9]+x[0-9]+\\.webp/.test(img.currentSrc)'), 'Portrait must not use a historical thumbnail'
         assert page.locator('.stp-hero h1').evaluate("e => getComputedStyle(e).hyphens === 'none'")
         assert page.locator('.stp-header-logo, .stp-footer-logo').count()==0
+        logo=page.locator('.stp-hero .stp-affiliation-logo')
+        assert logo.is_visible() and logo.evaluate('img => img.complete && img.naturalWidth > 0')
+        assert logo.bounding_box()['width']<=120
+        assert page.locator('header .stp-affiliation-logo, footer .stp-affiliation-logo').count()==0
+        for label,href in [('Mastodon','https://piraten-partei.social/@vwt1812'),('X','https://x.com/vwt1812'),('Instagram','https://instagram.com/vwt1812'),('Bluesky','https://bsky.app/profile/vwt1812.bsky.social')]:
+            assert page.locator('.stp-profile').get_by_role('link',name=label,exact=True).get_attribute('href')==href
         assert 'Meine Arbeit im Nürnberger Stadtrat' in page.locator('main h1').inner_text()
         assert 'Parteitag PdH' not in page.locator('main').inner_text()
         if width>1060:
@@ -122,6 +128,7 @@ with sync_playwright() as pw:
                 assert page.locator('.stp-theme-section').count()==1
                 assert page.locator('.stp-editorial-entry').count()==2
             if name=='Transparenz':
+                assert page.locator('.stp-affiliation-logo').count()==0
                 assert '1.000 €' in page.locator('.stp-budget').inner_text()
                 assert 'nicht dem Verein' in page.locator('.stp-budget').inner_text()
                 assert 'PIRATEN & Humanisten' not in page.locator('.stp-budget').inner_text()

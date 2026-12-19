@@ -692,3 +692,17 @@ body.stp-portal-page {--stp-header-height:80px;}
     .stp-portal-page #stp-primary-nav a {font-size:.84rem;}
     .stp-portal-page #stp-primary-nav a.stp-nav-contact {margin-left:0;}
 }
+
+
+/* 1.7.7 — a small factual affiliation mark, never the site masthead. */
+.stp-portal-page .stp-affiliation-mark {
+    display:inline-flex;vertical-align:middle;margin:.28rem .4rem .1rem;
+    padding:4px 6px;background:#191b20;border-radius:3px;max-width:100%;
+}
+.stp-portal-page .stp-affiliation-mark .stp-affiliation-logo {
+    display:block;width:118px;height:auto;max-width:100%;object-fit:contain;
+}
+@media(max-width:600px) {
+    .stp-portal-page .stp-affiliation-mark {display:flex;width:max-content;margin:.35rem 0 .15rem;padding:3px 4px;}
+    .stp-portal-page .stp-affiliation-mark .stp-affiliation-logo {width:102px;}
+}
