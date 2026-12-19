@@ -1,6 +1,6 @@
 # Stadtrat-Transparenz für WordPress
 
-Die WordPress-Migration basiert auf `main` (Datenstand 18.12.2026), nicht auf offenen Pull Requests. Die statische GitHub-Pages-Seite bleibt unverändert. Ein Mandatsplugin (Version 1.7.1) mit öffentlichen RSS-Feeds, keine ACF-/Elementor-/Premium-Abhängigkeit, PHP ab 7.4, WordPress ab 6.4 (für Betrieb aktuelle unterstützte Versionen verwenden).
+Die WordPress-Migration basiert auf `main` (Datenstand 18.12.2026), nicht auf offenen Pull Requests. Die statische GitHub-Pages-Seite bleibt unverändert. Ein Mandatsplugin (Version 1.7.2) mit öffentlichen RSS-Feeds, keine ACF-/Elementor-/Premium-Abhängigkeit, PHP ab 7.4, WordPress ab 6.4 (für Betrieb aktuelle unterstützte Versionen verwenden).
 
 ## Installation auf der Stadtratsseite
 
@@ -128,3 +128,7 @@ Beim Update des Plugins bleiben bestehende Blockinhalte, Texte, Medien, Anträge
 ### Version 1.7.1 – Anschrift
 
 - Die Anschrift der internen Ausschussgemeinschaft – Bunte AG erscheint direkt als postalische Anschrift von Lukas Küffner in Impressum und Datenschutzerklärung; kein gesonderter Rechnungsanschrift-Abschnitt. Bereits vorbereitete Entwürfe mit den exakt unveränderten bisherigen Anschriftenblöcken werden entsprechend korrigiert. Veröffentlichte oder dort individuell bearbeitete Texte werden nicht automatisch überschrieben.
+
+### Version 1.7.2 – Mandatsbezeichnung
+
+- In Impressum und Datenschutzerklärung steht „Stadtratsmitglied für PIRATEN & Humanisten e.V.“. Vorhandene Entwürfe mit den exakt unveränderten Kontaktblöcken aus Version 1.7.0 oder 1.7.1 werden aktualisiert.

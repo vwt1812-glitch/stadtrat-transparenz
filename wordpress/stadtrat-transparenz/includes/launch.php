@@ -27,7 +27,13 @@ function stp_launch_email() {
     return stp_launch_link('lukas.kueffner@stadt.nuernberg.de','mailto:lukas.kueffner@stadt.nuernberg.de');
 }
 function stp_launch_contact() {
-    return stp_launch_lines(['Lukas Küffner','Ehrenamtlicher Stadtrat der Stadt Nürnberg für PIRATEN & Humanisten e.V.']).
+    return stp_launch_contact_with_role('Stadtratsmitglied für PIRATEN & Humanisten e.V.');
+}
+function stp_launch_contact_171() {
+    return stp_launch_contact_with_role('Ehrenamtlicher Stadtrat der Stadt Nürnberg für PIRATEN & Humanisten e.V.');
+}
+function stp_launch_contact_with_role($role) {
+    return stp_launch_lines(['Lukas Küffner',$role]).
         stp_launch_lines(['Interne Ausschussgemeinschaft – Bunte AG','Stadtrat Nürnberg','z. Hd. Lukas Küffner','Theresienstraße 5','90403 Nürnberg']).
         stp_launch_email().stp_launch_link('Telefon: 01567 8363792','tel:+4915678363792');
 }
@@ -43,22 +49,25 @@ function stp_launch_billing_170() {
         stp_paragraph('Die interne Ausschussgemeinschaft dient der Organisation der Stadtratsarbeit. Die Abrechnung erfolgt getrennt von Vereinsangelegenheiten über die hierfür vorgesehenen mandatsbezogenen Mittel; es handelt sich nicht um das Budget des Vereins. Die Anschrift begründet keine Bestellung, keine allgemeine Vertretungsmacht für die Stadt oder die Ausschussgemeinschaft und keine automatische Kostenübernahme. Bitte bei Unklarheiten vor der Auftragserteilung mit mir abstimmen.');
 }
 function stp_launch_migrate_address() {
-    if (get_option('stp_launch_address_171')) return true;
+    if (get_option('stp_launch_address_172')) return true;
     $map=stp_launch_page_map();
     if (!$map) return true;
     foreach (['impressum','datenschutz'] as $key) {
         $id=$map[$key]??0;
         if (!$id || get_post_type($id)!=='page' || get_post_status($id)!=='draft' || get_post_field('post_password',$id)) continue;
         $old=get_post_field('post_content',$id);
-        if (substr_count($old,stp_launch_contact_170())!==1) continue;
-        // Don't remove or duplicate a separately edited billing section.
-        if ($key==='impressum' && substr_count($old,stp_launch_billing_170())!==1) continue;
-        $new=str_replace(stp_launch_contact_170(),stp_launch_contact(),$old);
-        if ($key==='impressum') $new=str_replace(stp_launch_billing_170(),'',$new);
+        if (substr_count($old,stp_launch_contact_171())===1) {
+            $new=str_replace(stp_launch_contact_171(),stp_launch_contact(),$old);
+        } elseif (substr_count($old,stp_launch_contact_170())===1) {
+            // Don't remove or duplicate a separately edited billing section.
+            if ($key==='impressum' && substr_count($old,stp_launch_billing_170())!==1) continue;
+            $new=str_replace(stp_launch_contact_170(),stp_launch_contact(),$old);
+            if ($key==='impressum') $new=str_replace(stp_launch_billing_170(),'',$new);
+        } else continue;
         $result=wp_update_post(wp_slash(['ID'=>$id,'post_content'=>$new]),true);
         if (is_wp_error($result) || !$result) return is_wp_error($result)?$result:new WP_Error('stp_address','Anschrift konnte nicht aktualisiert werden.');
     }
-    update_option('stp_launch_address_171',true,false);
+    update_option('stp_launch_address_172',true,false);
     return true;
 }
 function stp_launch_maybe_migrate_address() {

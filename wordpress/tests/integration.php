@@ -196,9 +196,17 @@ $old_imprint=str_replace(stp_heading('Transparenz der Finanzierung',2),stp_launc
 $old_privacy=str_replace(stp_launch_contact(),stp_launch_contact_170(),$privacy);
 wp_update_post(wp_slash(['ID'=>$launch['impressum'],'post_content'=>$old_imprint]));
 wp_update_post(wp_slash(['ID'=>$launch['datenschutz'],'post_content'=>$old_privacy]));
-delete_option('stp_launch_address_171');
+delete_option('stp_launch_address_172');
 stp_test(!is_wp_error(stp_launch_migrate_address()),'Bereits erstellte Entwürfe erhalten die korrigierte Anschrift');
 stp_test(get_post_field('post_content',$launch['impressum'])===$imprint.stp_paragraph('Eigene redaktionelle Ergänzung.') && get_post_field('post_content',$launch['datenschutz'])===$privacy,'Gezielte Migration erhält andere redaktionelle Inhalte');
+
+stp_test(strpos($imprint,'Stadtratsmitglied für PIRATEN &amp; Humanisten e.V.')!==false && strpos($privacy,'Stadtratsmitglied für PIRATEN &amp; Humanisten e.V.')!==false,'Impressum und Datenschutz verwenden die gewünschte Mandatsbezeichnung');
+foreach (['impressum'=>$imprint,'datenschutz'=>$privacy] as $key=>$content) {
+    wp_update_post(wp_slash(['ID'=>$launch[$key],'post_content'=>str_replace(stp_launch_contact(),stp_launch_contact_171(),$content)]));
+}
+update_option('stp_launch_address_171',true);
+delete_option('stp_launch_address_172');
+stp_test(!is_wp_error(stp_launch_migrate_address()) && get_post_field('post_content',$launch['impressum'])===$imprint && get_post_field('post_content',$launch['datenschutz'])===$privacy,'Auch Entwürfe der Version 1.7.1 erhalten die neue Mandatsbezeichnung');
 
 stp_test(strpos(get_post_field('post_content',$launch['stellen']),'16 € brutto')!==false && strpos(get_post_field('post_content',$launch['stellen']),'32 Stunden')!==false && strpos(get_post_field('post_content',$launch['stellen']),'Februar 2027')!==false,'Stellenanzeige enthält bestätigte Konditionen');
 stp_test(!stp_launch_job_url() && !stp_launch_imprint_url() && (int)get_option('wp_page_for_privacy_policy')===$before_privacy,'Keine ungeprüften Entwürfe öffentlich verlinkt');
