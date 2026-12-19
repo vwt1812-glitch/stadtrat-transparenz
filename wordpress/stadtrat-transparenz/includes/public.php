@@ -260,10 +260,12 @@ function stp_render_start() {
             $motion=$item['type']==='antrag';
             $status=$motion?stp_status(stp_meta($item['id'],'status')):'';
             $image=has_post_thumbnail($item['id'])?get_the_post_thumbnail($item['id'],$index===0?'large':'medium',['loading'=>'lazy','alt'=>'']):'';
+            $summary=$item['summary'];
+            if (!$summary && $motion) $summary=stp_meta($item['id'],'gremium');
             $out.='<article class="stp-latest-item'.($index===0?' stp-news-lead':' stp-news-secondary').($image?' stp-latest-with-image':'').'">'.($image?'<div class="stp-latest-image">'.$image.'</div>':'').
                 '<div class="stp-news-copy"><div class="stp-latest-meta"><span>'.($motion?'Antrag':'Bericht').'</span><time datetime="'.esc_attr($item['date']).'">'.esc_html(stp_date_label($item['date'])).'</time>'.
                 ($motion?'<span class="stp-status stp-status-'.esc_attr($status).'">'.esc_html($item['status']).'</span>':'').'</div>'.
-                '<h3><a href="'.esc_url($item['url']).'">'.esc_html($item['title']).'</a></h3>'.($item['summary']?'<p>'.esc_html(wp_trim_words($item['summary'],$index===0?36:20)).'</p>':'').'</div></article>';
+                '<h3><a href="'.esc_url($item['url']).'">'.esc_html($item['title']).'</a></h3>'.($summary?'<p>'.esc_html(wp_trim_words($summary,$index===0?36:20)).'</p>':'').'</div></article>';
         }
         $out.='</div>';
     }
@@ -277,7 +279,8 @@ function stp_render_start() {
         $out.='</div>';
     }
     $out.='</div></aside></div>';
-    return $out.stp_home_topics($all).'<div class="stp-shell stp-home-end">'.stp_render_home_links().stp_launch_job_link().'</div>';
+    $topics=stp_home_topics($all);
+    return $out.$topics.'<div class="stp-shell stp-home-end">'.stp_render_home_links(!$topics).stp_launch_job_link().'</div>';
 }
 function stp_render_berichte() {
     $posts = stp_posts('stp_bericht');

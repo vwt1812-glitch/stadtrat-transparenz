@@ -286,11 +286,11 @@ function stp_content_topics($id) {
     foreach ($terms as $term) $out.='<a href="'.esc_url(stp_topic_url($term->slug)).'">'.esc_html($term->name).'</a>';
     return $out.'</div>';
 }
-function stp_render_home_links() {
+function stp_render_home_links($show_topics=true) {
     if (!stp_public_page_url(stp_page_map()['work']??0)) return '';
-    $out='<nav class="stp-home-shortcuts" aria-label="Stadtratsarbeit entdecken">';
+    $out='<nav class="stp-home-shortcuts'.($show_topics?'':' stp-two-shortcuts').'" aria-label="Stadtratsarbeit entdecken">';
     foreach ([['stadtratsarbeit','Stadtratsarbeit','Anträge, Ausschüsse & Bilanz'],['themen','Themen','Anträge und Berichte nach Themen'],['transparenz','Transparenz','Entschädigung, Budget & Ausgaben']] as [$anchor,$label,$desc]) {
-        if (!stp_public_page_url(stp_page_map()[stp_section_page($anchor)]??0)) continue;
+        if (($anchor==='themen' && !$show_topics) || !stp_public_page_url(stp_page_map()[stp_section_page($anchor)]??0)) continue;
         $out.='<a href="'.esc_url(stp_section_url($anchor,false)).'"><span><strong>'.esc_html($label).'</strong><small>'.esc_html($desc).'</small></span><span aria-hidden="true">↗</span></a>';
     }
     return $out.'</nav>';
@@ -370,7 +370,11 @@ function stp_design_personal_hero_markup($html) {
     if (!$tag->next_tag() || !$tag->has_class('stp-hero')) return $html;
     $tag->add_class('stp-hero-personal');
     $html=preg_replace($heading,'$1Lukas Küffner$2',$tag->get_updated_html(),1);
-    return preg_replace($name,'$1',$html,1);
+    $html=preg_replace($name,'$1',$html,1);
+    // Keep the editable links, but remove their stock inline separator so
+    // both actions can wrap independently without a stray dot on mobile.
+    $actions='~<p>(<a\b[^>]*>Nächste Termine</a>)\s*·\s*(<a\b[^>]*>Kontakt &amp; Sprechstunde</a>)</p>~u';
+    return preg_replace($actions,'<p class="stp-hero-actions">$1$2</p>',$html,1);
 }
 function stp_design_personal_hero($html,$block) {
     if (!in_array('stp-hero',preg_split('/\s+/',$block['attrs']['className']??'',-1,PREG_SPLIT_NO_EMPTY),true)

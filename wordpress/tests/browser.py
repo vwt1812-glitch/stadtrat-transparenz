@@ -12,6 +12,7 @@ with sync_playwright() as pw:
     executable = shutil.which('google-chrome') or shutil.which('google-chrome-stable')
     browser = pw.chromium.launch(executable_path=executable, args=['--no-sandbox', '--disable-dev-shm-usage'])
     for width,height in [(1440,1000),(1275,703),(1100,900),(820,1000),(390,844),(320,720)]:
+        print(f'Prüfe {width} × {height}', flush=True)
         page=browser.new_page(viewport={'width':width,'height':height},device_scale_factor=1)
         requests=[]
         page.on('request',lambda request: requests.append(request.url))
@@ -43,6 +44,7 @@ with sync_playwright() as pw:
         assert page.locator('main h1').inner_text()=='Lukas Küffner'
         assert page.locator('.stp-hero .stp-profile-identity h2').count()==0
         assert page.locator('.stp-hero-personal').count()==1
+        assert page.locator('.stp-hero-actions a').count()==2
         assert page.locator('.stp-news-band').evaluate('e => getComputedStyle(e).backgroundColor')=='rgb(33, 34, 39)'
         assert page.locator('.stp-news-lead').count()==1
         assert page.locator('.stp-news-secondary').count()==2
@@ -52,7 +54,7 @@ with sync_playwright() as pw:
             assert page.locator('#stp-primary-nav').is_visible()
             bounds=page.locator('.stp-hero .stp-profile figure').bounding_box()
             assert bounds['height'] > bounds['width'], 'Desktop portrait should be vertical'
-        assert page.locator('.stp-hero .stp-profile figure').bounding_box()['width'] > (110 if width<=600 else 250)
+        assert page.locator('.stp-hero .stp-profile figure').bounding_box()['width'] > (110 if width<=600 else 250), f'Porträt zu schmal bei {width}px'
         assert page.locator('.stp-home-grid').bounding_box()['y'] < (950 if width<=600 else 1070), 'Recent work should be readily visible'
         assert page.locator('.stp-header').evaluate('e => getComputedStyle(e).backgroundColor')=='rgb(255, 255, 255)'
         assert page.locator('.stp-latest-item').count()==3
