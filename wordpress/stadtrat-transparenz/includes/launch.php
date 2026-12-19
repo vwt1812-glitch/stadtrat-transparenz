@@ -157,13 +157,33 @@ function stp_launch_privacy_url() {
 function stp_launch_application_privacy_url() {
     return stp_public_page_url(stp_launch_page_map()['datenschutz']??0);
 }
+// The isolated LAN stack opts in via a non-database MU plugin flag. Never
+// change draft status or the production publication guards for this preview.
+function stp_lan_job_preview_post() {
+    if (!defined('STP_LAN_JOB_PREVIEW') || STP_LAN_JOB_PREVIEW!==true ||
+        wp_get_environment_type()!=='local' || (int)get_option('blog_public')!==0) return null;
+    $host=wp_parse_url(home_url('/'),PHP_URL_HOST);
+    if (!filter_var($host,FILTER_VALIDATE_IP,FILTER_FLAG_IPV4)) return null;
+    $parts=explode('.',$host);
+    if (!($parts[0]==='10' || ($parts[0]==='192' && $parts[1]==='168') ||
+        ($parts[0]==='172' && (int)$parts[1]>=16 && (int)$parts[1]<=31))) return null;
+    $id=stp_launch_page_map()['stellen']??0;
+    $post=$id?get_post($id):null;
+    return $post && $post->post_type==='page' && $post->post_status==='draft' && !$post->post_password ? $post : null;
+}
+function stp_lan_job_preview_request() {
+    return is_front_page() && !is_feed() && !is_admin() &&
+        isset($_GET['stp_lan_stellen']) && $_GET['stp_lan_stellen']==='1' ? stp_lan_job_preview_post() : null;
+}
 function stp_launch_job_url() {
     // Don't advertise for applications without a published, unprotected privacy notice.
-    return stp_launch_application_privacy_url()?stp_public_page_url(stp_launch_page_map()['stellen']??0):'';
+    $public=stp_launch_application_privacy_url()?stp_public_page_url(stp_launch_page_map()['stellen']??0):'';
+    return $public ?: (stp_lan_job_preview_post()?add_query_arg('stp_lan_stellen','1',home_url('/')):'');
 }
 function stp_launch_job_link() {
     $url=stp_launch_job_url();
-    return $url?'<aside class="stp-job-teaser"><div><h2>Unterstützung für mein Stadtratsbüro gesucht</h2><p>Minijob · Social Media und Stadtratsarbeit</p></div><a class="stp-text-link" href="'.esc_url($url).'">Zur Stellenausschreibung →</a></aside>':'';
+    $preview=stp_lan_job_preview_post();
+    return $url?'<aside class="stp-job-teaser"><div><h2>Unterstützung für mein Stadtratsbüro gesucht</h2><p>Minijob · Social Media und Stadtratsarbeit'.($preview?' · Lokale Vorschau':'').'</p></div><a class="stp-text-link" href="'.esc_url($url).'">Zur Stellenausschreibung →</a></aside>':'';
 }
 // Do not publish pages containing review instructions; editors can complete them normally.
 function stp_launch_publish_guard($data,$postarr) {

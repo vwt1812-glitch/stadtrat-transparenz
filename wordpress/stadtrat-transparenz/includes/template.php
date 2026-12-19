@@ -1,6 +1,12 @@
 <?php
 defined('ABSPATH') || exit;
-$id=get_queried_object_id();
+$lan_job=stp_lan_job_preview_request();
+if ($lan_job) {
+    nocache_headers();
+    if (!headers_sent()) header('X-Robots-Tag: noindex, nofollow');
+    add_filter('pre_get_document_title',function () { return 'Stellenausschreibung – Lokale Vorschau'; });
+}
+$id=$lan_job?$lan_job->ID:get_queried_object_id();
 $key=is_page()?(stp_page_key($id) ?: stp_launch_page_key($id)):'';
 $is_template=is_page() && get_page_template_slug($id)==='stp-portal.php';
 $is_landing=$is_template && (!$key || $key==='home');
@@ -47,7 +53,18 @@ $current=$key ?: (is_singular('stp_antrag')?'antraege':(is_singular('stp_bericht
     </div>
 </header>
 <main id="stp-main" class="stp-portal-content <?php echo $is_landing?'stp-full-home':'stp-shell'; ?>">
-    <?php while (have_posts()): the_post(); ?>
+    <?php if ($lan_job): ?>
+        <div class="stp-subpage">
+            <nav class="stp-breadcrumb" aria-label="Brotkrumennavigation">
+                <a href="<?php echo esc_url($home_url); ?>">Startseite</a>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">Stellenausschreibung</span>
+            </nav>
+            <header class="stp-subpage-title"><h1><?php echo esc_html(get_the_title($lan_job)); ?></h1></header>
+            <p class="stp-job-facts">Nur lokale Vorschau – die Stelle ist noch nicht veröffentlicht. Bitte noch keine Bewerbungen senden.</p>
+            <?php echo apply_filters('the_content',$lan_job->post_content); ?>
+        </div>
+    <?php else: while (have_posts()): the_post(); ?>
         <?php if ($is_landing): the_content(); else: ?>
             <?php if ($is_section): ?>
                 <div class="stp-subpage">
@@ -82,7 +99,7 @@ $current=$key ?: (is_singular('stp_antrag')?'antraege':(is_singular('stp_bericht
                 </article>
             <?php endif; ?>
         <?php endif; ?>
-    <?php endwhile; ?>
+    <?php endwhile; endif; ?>
 </main>
 <footer class="stp-footer">
     <div class="stp-shell stp-footer-inner">

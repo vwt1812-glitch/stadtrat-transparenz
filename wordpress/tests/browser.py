@@ -23,7 +23,19 @@ with sync_playwright() as pw:
         assert page.locator('.stp-latest-item').count()==3
         assert page.locator('a[href^="mailto:lukas.kueffner@stadt.nuernberg.de"]').count() >= 1
         assert page.locator('script#wp-emoji-settings').count()==0
-        assert not page.locator('.stp-job-teaser').count(), 'Ungeprüfte Stellenseite wird nicht beworben'
+        assert page.locator('.stp-job-teaser').count()==1
+        assert 'Lokale Vorschau' in page.locator('.stp-job-teaser').inner_text()
+        job_url=page.locator('.stp-job-teaser a').get_attribute('href')
+        assert job_url and 'stp_lan_stellen=1' in job_url
+        assert page.locator('footer').get_by_role('link',name='Stellen',exact=True).get_attribute('href')==job_url
+        response=page.goto(job_url,wait_until='networkidle')
+        assert response and response.ok and 'noindex' in response.headers.get('x-robots-tag','')
+        assert page.locator('main h1').inner_text()=='Stellenausschreibung'
+        assert 'Nur lokale Vorschau' in page.locator('main').inner_text()
+        assert '16 € brutto' in page.locator('main').inner_text()
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'Job overflow {width}'
+        if width in (1440,390): page.screenshot(path=str(artifact_dir/f'stellen-{width}.png'))
+        page.goto(url,wait_until='networkidle')
         assert not page.locator('footer').get_by_role('link',name='Impressum',exact=True).count(), 'Impressumsentwurf bleibt intern'
         assert '1.000 €' in page.locator('.stp-ueberblick').inner_text()
         assert '1.050 €' not in page.locator('.stp-ueberblick').inner_text()
