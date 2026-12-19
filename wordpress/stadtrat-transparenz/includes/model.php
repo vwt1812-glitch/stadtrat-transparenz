@@ -59,7 +59,7 @@ function stp_fields($type) {
                 'muster'=>['Kalendermuster (regulärer Ausdruck; optional)', $text],
                 'ris'=>['Link zum Ratsinformationssystem', $url]];
         case 'stp_ausgabe':
-            return ['datum'=>['Ausgabedatum', $date], 'betrag'=>['Betrag in Euro (z. B. 12,50)', 'money']];
+            return ['datum'=>['Ausgabedatum', $date], 'betrag'=>['Betrag in Euro (z. B. 12,50)', 'money'], 'kategorie'=>['Ausgabenkategorie (z. B. Personal, IT, Reisekosten)', $text]];
         default: return [];
     }
 }

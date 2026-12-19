@@ -113,22 +113,122 @@ function stp_item_list($items,$empty,$limit=0) {
     }
     return $out.'</div>';
 }
+function stp_request_string($key,$default='') {
+    return isset($_GET[$key]) && is_string($_GET[$key]) ? sanitize_text_field(wp_unslash($_GET[$key])) : $default;
+}
+function stp_work_url($args=[]) {
+    $base=stp_public_page_url(stp_page_map()['work']??0);
+    return $base && $args ? add_query_arg($args,$base) : $base;
+}
+// Forms also work with the default WordPress (?page_id=...) permalinks.
+function stp_get_form_target($url) {
+    $parts=wp_parse_url($url);
+    $query=[];
+    if (!empty($parts['query'])) parse_str($parts['query'],$query);
+    $hidden='';
+    foreach ($query as $name=>$value) if (is_scalar($value))
+        $hidden.='<input type="hidden" name="'.esc_attr($name).'" value="'.esc_attr($value).'">';
+    $action=explode('?',$url,2)[0];
+    return [$action,$hidden];
+}
+function stp_search_text($value) {
+    $value=remove_accents(wp_strip_all_tags((string)$value));
+    return function_exists('mb_strtolower') ? mb_strtolower($value,'UTF-8') : strtolower($value);
+}
+function stp_search_public_items($items,$query) {
+    $words=preg_split('/\s+/',stp_search_text(trim($query)),-1,PREG_SPLIT_NO_EMPTY);
+    if (!$words) return [];
+    $matches=[];
+    foreach ($items as $item) {
+        $id=$item['id'];
+        $post=get_post($id);
+        if (!$post || $post->post_status!=='publish' || $post->post_password || !in_array($post->post_type,['stp_antrag','stp_bericht'],true)) continue;
+        $parts=[$item['title'],$item['summary'],$item['status'],$item['result'],stp_text($post)];
+        if ($item['type']==='antrag') {
+            $parts[]=stp_meta($id,'nummer'); $parts[]=stp_meta($id,'gremium'); $parts[]=stp_meta($id,'art');
+        }
+        foreach (['stp_thema','stp_format'] as $tax) {
+            $terms=get_the_terms($id,$tax);
+            if ($terms && !is_wp_error($terms)) $parts[]=implode(' ',wp_list_pluck($terms,'name'));
+        }
+        $hay=stp_search_text(implode(' ',$parts));
+        foreach ($words as $word) if (strpos($hay,$word)===false) continue 2;
+        $matches[]=$item;
+    }
+    return $matches;
+}
+function stp_render_content_search($items) {
+    $url=stp_work_url();
+    if (!$url) return '';
+    [$action,$hidden]=stp_get_form_target($url);
+    $query=wp_html_excerpt(stp_request_string('stp_suche'),240,'');
+    $out='<section id="inhaltssuche" class="stp-content-search" aria-labelledby="stp-search-heading"><h2 id="stp-search-heading">Stadtratsarbeit durchsuchen</h2><form role="search" method="get" action="'.esc_url($action).'#inhaltssuche">'.$hidden.
+        '<label for="stp-content-query">Anträge, Berichte, Themen oder Aktenzeichen</label><div class="stp-content-search-row"><input id="stp-content-query" name="stp_suche" type="search" maxlength="240" required value="'.esc_attr($query).'" placeholder="z. B. Bildung, Flughafen, Haushalt"><button type="submit">Suchen</button></div></form>';
+    if ($query!=='') {
+        $matches=stp_search_public_items($items,$query);
+        $total=count($matches);
+        $pages=max(1,(int)ceil($total/20));
+        $page=min($pages,max(1,(int)stp_request_string('stp_seite','1')));
+        $out.='<div class="stp-search-results"><p><strong>'.esc_html($total).' Treffer</strong> für „'.esc_html($query).'“ · <a href="'.esc_url($url).'#inhaltssuche">Suche zurücksetzen</a></p>';
+        $out.=stp_item_list(array_slice($matches,($page-1)*20,20),'Keine passenden öffentlichen Anträge oder Berichte gefunden.');
+        if ($pages>1) {
+            $out.='<nav class="stp-result-pagination" aria-label="Suchergebnisse">';
+            if ($page>1) $out.='<a href="'.esc_url(stp_work_url(['stp_suche'=>$query,'stp_seite'=>$page-1])).'#inhaltssuche">← Zurück</a>';
+            $out.='<span>Seite '.esc_html($page).' von '.esc_html($pages).'</span>';
+            if ($page<$pages) $out.='<a href="'.esc_url(stp_work_url(['stp_suche'=>$query,'stp_seite'=>$page+1])).'#inhaltssuche">Weiter →</a>';
+            $out.='</nav>';
+        }
+        $out.='</div>';
+    }
+    return $out.'</section>';
+}
 function stp_render_arbeit() {
+    $items=stp_public_content_items();
     $links=[
         ['antraege','Anträge & Anfragen','Alle Anträge, Ergebnisse und Dokumente'],
         ['ausschuesse','Ausschüsse','Mitgliedschaften und nächste Sitzungen'],
         ['termine','Termine','Öffentlicher Kalender'],
         ['berichte','Berichte','Aktuelles aus der Stadtratsarbeit'],
     ];
-    $out='<div class="stp-editorial-index">';
+    $out=stp_render_content_search($items).'<div class="stp-editorial-index">';
     foreach ($links as [$anchor,$label,$desc]) $out.='<a href="'.esc_url(stp_section_url($anchor)).'"><strong>'.esc_html($label).'</strong><span>'.esc_html($desc).'</span><span aria-hidden="true">↗</span></a>';
     $out.='</div>';
-    $accepted=array_values(array_filter(stp_public_content_items(),function($item) {
-        return $item['type']==='antrag' && in_array(stp_status(stp_meta($item['id'],'status')),['angenommen','teilweise'],true);
+    $years=[wp_date('Y')=>wp_date('Y')];
+    foreach ($items as $item) {
+        $year=substr($item['date'],0,4);
+        if (preg_match('/^\d{4}$/D',$year)) $years[$year]=$year;
+    }
+    krsort($years);
+    $year=stp_request_string('jahr',wp_date('Y'));
+    if ($year!=='alle' && !isset($years[$year])) $year=wp_date('Y');
+    $selected=array_values(array_filter($items,function($item) use($year) {
+        return $year==='alle' || substr($item['date'],0,4)===$year;
     }));
-    $out.='<section class="stp-editorial-section" id="bilanz"><h2>Angenommene Anträge</h2>'.stp_item_list($accepted,'Noch keine angenommenen oder teilweise angenommenen Anträge im veröffentlichten Bestand.').'</section>';
-    $out.='<section class="stp-editorial-section" id="monatsberichte"><h2>Monatsberichte</h2>'.stp_item_list(stp_format_items(['monatsbericht']),'Noch keine Monatsberichte veröffentlicht.').'</section>';
-    $out.='<section class="stp-editorial-section" id="reden"><h2>Reden & Videos</h2>'.stp_item_list(stp_format_items(['rede','video']),'Noch keine Reden oder Videos veröffentlicht.').'</section>';
+    $motions=array_values(array_filter($selected,function($item){return $item['type']==='antrag';}));
+    $status_counts=array_fill_keys(array_keys(stp_statuses()),0);
+    foreach ($motions as $item) $status_counts[stp_status(stp_meta($item['id'],'status'))]++;
+    $accepted=array_values(array_filter($motions,function($item) {
+        return in_array(stp_status(stp_meta($item['id'],'status')),['angenommen','teilweise'],true);
+    }));
+    $reports=array_values(array_filter($selected,function($item){return $item['type']==='bericht';}));
+    $out.='<section class="stp-editorial-section stp-year-balance" id="bilanz"><div class="stp-home-heading"><h2>Arbeitsbilanz</h2></div><nav class="stp-topic-nav stp-year-nav" aria-label="Jahr der Arbeitsbilanz">';
+    foreach (['alle'=>'Gesamt']+$years as $value=>$label) $out.='<a href="'.esc_url(stp_work_url(['jahr'=>(string)$value])).'#bilanz"'.((string)$value===$year?' aria-current="page"':'').'>'.esc_html($label).'</a>';
+    $out.='</nav><div class="stp-balance-stats">';
+    foreach ([[count($motions),'Anträge & Anfragen'],[$status_counts['angenommen']+$status_counts['teilweise'],'Angenommen / teilweise'],[$status_counts['offen'],'Offen'],[count($reports),'Veröffentlichte Berichte']] as [$count,$label])
+        $out.='<div><strong>'.esc_html($count).'</strong><span>'.esc_html($label).'</span></div>';
+    $out.='</div><p class="stp-muted">Einreichungs- bzw. Veröffentlichungsjahr; Status entspricht dem aktuellen veröffentlichten Datenstand. Die Bilanz bildet nur erfasste Inhalte ab, keine vollständige Erfolgsquote.</p>';
+    if ($motions) {
+        $out.='<div class="stp-balance-status" aria-label="Status der Anträge">';
+        foreach ($status_counts as $status=>$count) if ($count) $out.='<span class="stp-status stp-status-'.esc_attr($status).'">'.esc_html(stp_statuses()[$status]).' · '.esc_html($count).'</span>';
+        $out.='</div>';
+    }
+    $out.='<h3>Angenommene Anträge</h3>'.stp_item_list($accepted,'Keine angenommenen oder teilweise angenommenen Anträge in dieser Auswahl.').'</section>';
+    $formats=function($slugs) use($reports) {return array_values(array_filter($reports,function($item) use($slugs) {
+        foreach ($slugs as $slug) if (stp_item_has_term($item['id'],'stp_format',$slug)) return true;
+        return false;
+    }));};
+    $out.='<section class="stp-editorial-section" id="monatsberichte"><h2>Monatsberichte</h2>'.stp_item_list($formats(['monatsbericht']),'Noch keine Monatsberichte für diese Auswahl veröffentlicht.').'</section>';
+    $out.='<section class="stp-editorial-section" id="reden"><h2>Reden & Videos</h2>'.stp_item_list($formats(['rede','video']),'Noch keine Reden oder Videos für diese Auswahl veröffentlicht.').'</section>';
     return $out;
 }
 function stp_topic_url($slug='') {
@@ -145,15 +245,19 @@ function stp_render_themen() {
         if ($assigned && !is_wp_error($assigned)) foreach ($assigned as $term) $grouped[$term->slug][]=$item;
     }
     $out='<nav class="stp-topic-nav" aria-label="Themenfilter"><a href="'.esc_url(stp_topic_url()).'"'.(!$slug?' aria-current="page"':'').'>Alle Themen</a>';
-    foreach ($terms as $term) $out.='<a href="'.esc_url(stp_topic_url($term->slug)).'"'.($slug===$term->slug?' aria-current="page"':'').'>'.esc_html($term->name).'</a>';
+    foreach ($terms as $term) $out.='<a href="'.esc_url(stp_topic_url($term->slug)).'"'.($slug===$term->slug?' aria-current="page"':'').'>'.esc_html($term->name).' <small>('.count($grouped[$term->slug]??[]).')</small></a>';
     $out.='</nav>';
     $found=false;
     foreach ($terms as $term) {
         if ($slug && $term->slug!==$slug) continue;
         $found=true; $entries=$grouped[$term->slug]??[];
+        if (!$slug && !$entries) continue;
         $out.='<section class="stp-editorial-section stp-theme-section"><div class="stp-home-heading"><h2>'.esc_html($term->name).'</h2>'.(!$slug && count($entries)>3?'<a href="'.esc_url(stp_topic_url($term->slug)).'">Alle '.count($entries).' Beiträge →</a>':'').'</div>';
+        $description=trim(wp_strip_all_tags($term->description));
+        if ($description) $out.='<p>'.esc_html($description).'</p>';
         $out.=stp_item_list($entries,'Noch keine Beiträge zu diesem Thema.',$slug?0:3).'</section>';
     }
+    if (!$slug && !$grouped) $out.='<p class="stp-empty">Noch keine veröffentlichten Inhalte mit Themenzuordnung.</p>';
     if (!$found) $out.='<p>Dieses Thema wurde nicht gefunden. <a href="'.esc_url(stp_topic_url()).'">Alle Themen anzeigen</a></p>';
     return $out;
 }

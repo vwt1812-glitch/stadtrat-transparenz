@@ -37,6 +37,9 @@ $current=$key ?: (is_singular('stp_antrag')?'antraege':(is_singular('stp_bericht
                 ?>
                 <a href="<?php echo esc_url($href); ?>" <?php if ($active) echo 'aria-current="page"'; ?>><?php echo esc_html($label); ?></a>
             <?php endforeach; ?>
+            <?php if ($is_multi && stp_work_url()): ?>
+            <a class="stp-nav-search" href="<?php echo esc_url(stp_work_url()); ?>#inhaltssuche">Suche</a>
+            <?php endif; ?>
             <?php if (!$is_multi || stp_public_page_url(stp_page_map()['profil']??0)): ?>
             <a class="stp-nav-contact" href="<?php echo esc_url($is_multi?stp_section_url('mitmachen'):($is_landing?'':$home_url).'#mitmachen'); ?>" <?php if ($current==='contact') echo 'aria-current="page"'; ?>>Kontakt</a>
             <?php endif; ?>
@@ -48,6 +51,14 @@ $current=$key ?: (is_singular('stp_antrag')?'antraege':(is_singular('stp_bericht
         <?php if ($is_landing): the_content(); else: ?>
             <?php if ($is_section): ?>
                 <div class="stp-subpage">
+                    <nav class="stp-breadcrumb" aria-label="Brotkrumennavigation">
+                        <a href="<?php echo esc_url($home_url); ?>">Startseite</a>
+                        <span aria-hidden="true">/</span>
+                        <?php if (in_array($key,['antraege','termine'],true) && stp_work_url()): ?>
+                        <a href="<?php echo esc_url(stp_work_url()); ?>">Stadtratsarbeit</a><span aria-hidden="true">/</span>
+                        <?php endif; ?>
+                        <span aria-current="page"><?php the_title(); ?></span>
+                    </nav>
                     <?php if (!stp_has_primary_heading(parse_blocks(get_post_field('post_content',get_the_ID()))) || post_password_required()): ?>
                     <header class="stp-subpage-title"><h1><?php the_title(); ?></h1></header>
                     <?php endif; ?>

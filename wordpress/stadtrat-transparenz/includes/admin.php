@@ -159,7 +159,7 @@ function stp_budget_screen() {
     $b = stp_budget();
     ?>
     <div class="wrap"><h1>Budget-Stammdaten</h1><?php stp_admin_notice(); ?>
-    <p>Nur öffentliche, geprüfte Angaben eintragen. Einzelne Ausgaben erfasst ihr separat unter Stadtrat → Budget-Ausgaben. Ihre Summe wird automatisch errechnet.</p>
+    <p>Nur öffentliche, geprüfte Angaben eintragen. Einzelne Ausgaben erfasst ihr separat unter Stadtrat → Budget-Ausgaben mit Datum, Betrag und optionaler Kategorie. Die Summe und Jahres-/Kategorieübersicht werden automatisch berechnet.</p>
     <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
     <?php wp_nonce_field('stp_budget'); ?><input type="hidden" name="action" value="stp_budget">
     <table class="form-table"><tbody>

@@ -101,3 +101,12 @@ Beim Update des Plugins bleiben bestehende Blockinhalte, Texte, Medien, Anträge
 - Kontaktdaten werden weiterhin einmal im Abschnitt Kontakt unter **Über mich** gepflegt, die eigene Kontaktseite zeigt denselben öffentlichen Block. Das Foto und der kurze Profiltext auf der Startseite erscheinen zusätzlich auf der Profilseite. Neue eigene Inhalte können im Blockeditor ergänzt werden.
 - Die neutralen RSS-Feeds enthalten weiterhin ausschließlich öffentliche Anträge/Berichte. Keine Rechteverknüpfung oder automatische Veröffentlichungen auf der Vereinswebsite, keine Änderungen an der getrennten Budgetverwaltung.
 - Auf dem Pi nach Korrektur der Dateibesitzrechte: `cd ~/stadtrat-transparenz-test-src && git pull --ff-only origin wordpress-migration && bash wordpress/local-test/setup.sh`. Das Skript soll Version 1.5.0 melden; bestehende Docker-Datenvolumes bleiben erhalten. Bei einem Fehler keine Neuinstallation oder Datenlöschung durchführen.
+
+### Version 1.6 – Besucherführung und Jahresübersichten
+
+- Kompaktere persönliche Startseite, besonders auf dem Smartphone: der Bereich „Aktuell aus dem Stadtrat“ folgt unmittelbar auf die Vorstellung. Die vorhandenen Blockinhalte bleiben unverändert.
+- Unter **Stadtratsarbeit** gibt es eine serverseitige, ohne JavaScript nutzbare Suche über ausschließlich veröffentlichte Anträge und Berichte, inklusive Aktenzeichen, Gremium, Themen und Beitragsformaten. Direkter Einstieg über „Suche“ im Menü.
+- Die Arbeitsbilanz lässt sich nach Einreichungs-/Veröffentlichungsjahr filtern. Status und Zahlen ergeben sich aus den erfassten öffentlichen Datensätzen; es handelt sich nicht um eine vollständige Erfolgsquote.
+- Budget-Ausgaben können im Editor optional einer Kategorie zugeordnet werden. Die Transparenzseite stellt die erfassten Ausgaben nach Jahr und Kategorie dar; unveröffentlichte Buchungen bleiben ausgeschlossen. Monatsanspruch, persönliche Entschädigung und ausgezahltes Arbeitsbudget bleiben getrennt. Die Übersicht erfindet keine fehlenden Beträge.
+- Themen ohne öffentliche Beiträge sind in der Themenübersicht weiterhin auswählbar, belegen aber keine leeren Abschnitte. Filter lassen sich mit einem Klick zurücksetzen.
+- Alle bisher veröffentlichten WordPress-Seiten, Inhalte, Datenbank und RSS-Feeds bleiben bestehen. Auf dem lokalen Pi wie gewohnt mit `git pull --ff-only origin wordpress-migration` und `bash wordpress/local-test/setup.sh` aktualisieren (Version 1.6.0).

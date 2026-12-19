@@ -152,7 +152,7 @@ function stp_render_antraege() {
     }
     $out .= '</div><div class="stp-filter" role="group" aria-label="Statusfilter" hidden>';
     foreach ($groups as $key=>$label) if ($counts[$key]) $out .= '<button type="button" data-stp-filter="'.esc_attr($key).'" aria-pressed="'.($key==='alle'?'true':'false').'">'.esc_html($label).' ('.$counts[$key].')</button>';
-    $out .= '</div><p class="stp-filter-count" role="status" aria-live="polite"></p></div>';
+    $out .= '</div><div class="stp-filter-footer"><p class="stp-filter-count" role="status" aria-live="polite"></p><button class="stp-filter-reset" type="button">Filter zurücksetzen</button></div></div>';
     foreach ($posts as $post) {
         $id = $post->ID;
         $status = stp_status(stp_meta($id,'status'));
@@ -170,21 +170,63 @@ function stp_render_budget() {
     $out = '<div class="stp-metrics"><article><small>Aufwandsentschädigung · monatlich</small><strong>'.esc_html(stp_euro($b['entschaedigung'])).'</strong><p>Persönliches Einkommen als Stadtrat.</p></article>'.
         '<article><small>Arbeitsbudget · monatlich</small><strong>'.esc_html(stp_euro($b['anspruch'])).'</strong><p>Für die politische Arbeit.</p></article></div>'.
         '<div class="stp-budget-card"><small>Stand Arbeitsbudget · '.esc_html($b['stand'] ?: 'Noch nicht angegeben').'</small>'.
-        '<h3>Bisher ausgegeben: '.esc_html(stp_euro($spent)).'</h3>'.
+        '<h3>Erfasste Ausgaben: '.esc_html(stp_euro($spent)).'</h3>'.
         ($b['ausgezahlt'] > 0 ? '<div class="stp-budget-progress"><progress max="'.esc_attr($b['ausgezahlt']).'" value="'.esc_attr(min($spent,$b['ausgezahlt'])).'" aria-label="Ausgaben bezogen auf ausgezahltes Arbeitsbudget"></progress><small>'.esc_html(stp_euro($spent).' ausgegeben · '.stp_euro($b['ausgezahlt']).' ausgezahlt').'</small></div>' : '').
         '<p>'.esc_html($b['text']).'</p>'.
         '<dl><div><dt>Anspruch monatlich seit '.esc_html($b['seit']).'</dt><dd>'.esc_html(stp_euro($b['anspruch'])).'</dd></div>'.
         '<div><dt>Bisher ausgezahlt</dt><dd>'.esc_html(stp_euro($b['ausgezahlt'])).'</dd></div>'.
-        '<div><dt>Bisher ausgegeben</dt><dd>'.esc_html(stp_euro($spent)).'</dd></div>'.
+        '<div><dt>Summe erfasster Ausgaben</dt><dd>'.esc_html(stp_euro($spent)).'</dd></div>'.
         ($b['geplant']?'<div><dt>Geplante Verwendung</dt><dd>'.esc_html($b['geplant']).'</dd></div>':'').'</dl>';
+    $out.='<p class="stp-muted">Die Summen berücksichtigen ausschließlich veröffentlichte und erfasste Ausgaben. Sie sind kein Nachweis über sämtliche tatsächlich angefallenen Kosten.</p></div>';
     $expenses = stp_dated_posts('stp_ausgabe');
-    if ($expenses) {
-        $out .= '<h4>Einzelne Ausgaben</h4><dl>';
-        foreach ($expenses as $post) $out .= '<div><dt>'.esc_html($post->post_title).' <small>'.esc_html(stp_date_label(stp_meta($post->ID,'datum'))).'</small></dt><dd>'.esc_html(stp_meta($post->ID,'betrag','') === '' ? 'Betrag noch nicht erfasst' : stp_euro(stp_meta($post->ID,'betrag',0))).'</dd></div>';
-        $out .= '</dl>';
+    $url=stp_public_page_url(stp_page_map()['transparenz']??0);
+    $years=[];
+    foreach ($expenses as $post) {
+        $date=stp_date(stp_meta($post->ID,'datum'));
+        if ($date) $years[substr($date,0,4)]=substr($date,0,4);
     }
-    return $out.'</div>';
+    krsort($years);
+    $year=stp_request_string('ausgabenjahr','alle');
+    if ($year!=='alle' && !isset($years[$year])) $year='alle';
+    $out.='<section class="stp-editorial-section stp-expenses" id="ausgaben"><h3>Einzelne Ausgaben</h3>';
+    if (!$expenses) return $out.'<p>Noch keine Ausgaben veröffentlicht.</p></section>';
+    if ($url && $years) {
+        $out.='<nav class="stp-topic-nav" aria-label="Ausgabenjahr">';
+        foreach (['alle'=>'Gesamt']+$years as $value=>$label) $out.='<a href="'.esc_url(add_query_arg('ausgabenjahr',(string)$value,$url)).'#ausgaben"'.((string)$value===$year?' aria-current="page"':'').'>'.esc_html($label).'</a>';
+        $out.='</nav>';
+    }
+    $selected=array_values(array_filter($expenses,function($post) use($year) {
+        $date=stp_date(stp_meta($post->ID,'datum'));
+        return $year==='alle' || ($date && substr($date,0,4)===$year);
+    }));
+    $sum=0; $unrecorded=0; $categories=[];
+    foreach ($selected as $post) {
+        $amount=stp_meta($post->ID,'betrag','');
+        if ($amount==='') {$unrecorded++; continue;}
+        $category=trim((string)stp_meta($post->ID,'kategorie')) ?: 'Ohne Kategorie';
+        $sum+=(int)$amount;
+        $categories[$category]=($categories[$category]??0)+(int)$amount;
+    }
+    arsort($categories,SORT_NUMERIC);
+    $out.='<div class="stp-expense-total"><strong>'.esc_html(stp_euro($sum)).'</strong><span>Erfasste Ausgaben · '.esc_html($year==='alle'?'Gesamt':$year).'</span></div>';
+    if ($unrecorded) $out.='<p class="stp-muted">'.esc_html($unrecorded).' Einträge ohne erfassten Betrag.</p>';
+    if ($categories) {
+        $out.='<h4>Nach Kategorie</h4><div class="stp-expense-categories">';
+        foreach ($categories as $label=>$amount) {
+            $share=$sum>0?(int)round($amount/$sum*100):0;
+            $out.='<div class="stp-expense-category"><div><span>'.esc_html($label).'</span><strong>'.esc_html(stp_euro($amount)).'</strong></div><div class="stp-expense-track" aria-hidden="true"><span style="width:'.esc_attr($share).'%"></span></div></div>';
+        }
+        $out.='</div>';
+    }
+    $out.='<h4>Veröffentlichte Buchungen</h4><dl class="stp-expense-list">';
+    foreach ($selected as $post) {
+        $parts=array_filter([stp_date_label(stp_meta($post->ID,'datum')),stp_meta($post->ID,'kategorie')]);
+        $amount=stp_meta($post->ID,'betrag','');
+        $out.='<div><dt>'.esc_html($post->post_title).'<small>'.esc_html(implode(' · ',$parts)?:'Datum / Kategorie nicht erfasst').'</small></dt><dd>'.esc_html($amount===''?'Betrag noch nicht erfasst':stp_euro($amount)).'</dd></div>';
+    }
+    return $out.'</dl></section>';
 }
+
 function stp_render_ueberblick() {
     $events = stp_events();
     $motions = stp_dated_posts('stp_antrag'); $committees = stp_posts('stp_gremium'); $b = stp_budget();
@@ -202,7 +244,7 @@ function stp_render_ueberblick() {
 function stp_render_start() {
     $items=array_slice(stp_public_content_items(),0,3);
     $events=array_slice(stp_events(),0,3);
-    $out=stp_render_home_links().'<div class="stp-home-grid"><section class="stp-latest" aria-labelledby="stp-latest-title"><div class="stp-home-heading"><h2 id="stp-latest-title">Aktuell aus dem Stadtrat</h2><a href="'.esc_url(stp_section_url('berichte',false)).'">Alle Berichte →</a></div>';
+    $out='<div class="stp-home-grid"><section class="stp-latest" aria-labelledby="stp-latest-title"><div class="stp-home-heading"><h2 id="stp-latest-title">Aktuell aus dem Stadtrat</h2><a href="'.esc_url(stp_section_url('berichte',false)).'">Alle Berichte →</a></div>';
     if (!$items) $out.='<p class="stp-empty">Noch keine Anträge oder Berichte veröffentlicht.</p>';
     foreach ($items as $item) {
         $motion=$item['type']==='antrag';
@@ -217,7 +259,7 @@ function stp_render_start() {
     if (!$events) $out.='<p>Aktuell keine kommenden Termine eingetragen.</p>';
     foreach ($events as $event) $out.=stp_event_row($event);
     $out.='<a class="stp-text-link" href="'.esc_url(stp_section_url('termine',false)).'">Zum vollständigen Kalender →</a></aside></div>';
-    return $out;
+    return $out.stp_render_home_links();
 }
 function stp_render_berichte() {
     $posts = stp_posts('stp_bericht');

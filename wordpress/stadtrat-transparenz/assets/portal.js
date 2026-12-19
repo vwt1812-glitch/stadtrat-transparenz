@@ -35,6 +35,11 @@ document.querySelectorAll('.stp-widget.stp-antraege').forEach(widget => {
   search.addEventListener('input', () => {limit=12;apply();});
   year.addEventListener('change', () => {limit=12;apply();});
   topic?.addEventListener('change', () => {limit=12;apply();});
+  widget.querySelector('.stp-filter-reset')?.addEventListener('click', () => {
+    search.value=''; year.value='alle'; if (topic) topic.value='alle'; status='alle'; limit=12;
+    filter.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.stpFilter==='alle')));
+    apply(); search.focus();
+  });
   more.addEventListener('click', () => {limit+=12;apply();});
   apply();
 });

@@ -17,7 +17,8 @@ with sync_playwright() as pw:
         assert page.locator('body.stp-portal-landing.stp-multipage').count()==1
         assert page.locator('main h1').count()==1
         assert page.locator('.stp-profile img').evaluate('img => img.complete && img.naturalWidth > 0')
-        assert page.locator('.stp-hero .stp-profile figure').bounding_box()['width'] > 250
+        assert page.locator('.stp-hero .stp-profile figure').bounding_box()['width'] > (110 if width<=600 else 250)
+        assert page.locator('.stp-home-grid').bounding_box()['y'] < (950 if width<=600 else 1070), 'Recent work should be readily visible'
         assert page.locator('.stp-header').evaluate('e => getComputedStyle(e).backgroundColor')=='rgb(255, 255, 255)'
         assert page.locator('.stp-latest-item').count()==3
         assert page.locator('.stp-motion').count()==0, 'Full archive should not be on homepage'
@@ -34,6 +35,17 @@ with sync_playwright() as pw:
         nav.get_by_role('link',name='Stadtratsarbeit',exact=True).click()
         page.wait_for_load_state('networkidle')
         assert page.locator('.stp-editorial-index').count()==1
+        assert page.locator('.stp-year-balance').count()==1
+        if width in (1440,390): page.screenshot(path=str(artifact_dir/f'stadtratsarbeit-{width}.png'))
+        page.locator('#stp-content-query').fill('Flughafen')
+        page.locator('.stp-content-search-row button').click()
+        page.wait_for_load_state('networkidle')
+        assert page.locator('.stp-search-results .stp-editorial-entry').count()==1
+        assert 'Kernnachtruhe' in page.locator('.stp-search-results').inner_text()
+        page.locator('.stp-search-results').get_by_role('link',name='Suche zurücksetzen').click()
+        page.wait_for_load_state('networkidle')
+        assert page.locator('.stp-search-results').count()==0
+
         urls['Anträge']=page.locator('.stp-editorial-index a').filter(has_text='Anträge & Anfragen').get_attribute('href')
         urls['Termine']=page.locator('.stp-editorial-index a').filter(has_text='Öffentlicher Kalender').get_attribute('href')
         page.locator('.stp-editorial-index a').filter(has_text='Anträge & Anfragen').click()
@@ -47,6 +59,10 @@ with sync_playwright() as pw:
         page.locator('.stp-motion-topic').select_option('bildung')
         assert page.locator('.stp-motion:visible').count()==2
         page.locator('.stp-motion-topic').select_option('alle')
+        page.locator('.stp-motion-topic').select_option('bildung')
+        page.locator('.stp-filter-reset').click()
+        assert page.locator('.stp-motion:visible').count()==6
+
         page.locator('.stp-motion-search').fill('Flughafen')
         assert page.locator('.stp-motion:visible').count()==1
         page.locator('[data-stp-filter="offen"]').click()
