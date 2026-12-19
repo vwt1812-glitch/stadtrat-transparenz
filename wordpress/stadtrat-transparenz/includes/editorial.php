@@ -308,3 +308,33 @@ function stp_public_profile() {
     }
     return '';
 }
+
+/** Serve the original, lightweight seeded portrait even on sites with an old
+ * saved thumbnail block. The editor content and other attachments stay intact. */
+function stp_profile_full_portrait($html, $block) {
+    $classes = preg_split('/\s+/', $block['attrs']['className'] ?? '', -1, PREG_SPLIT_NO_EMPTY);
+    if (!in_array('stp-profile', $classes, true)) return $html;
+    $id = (int)get_option('stp_portrait_attachment');
+    if (!$id) return $html;
+    $matches = false;
+    foreach ($block['innerBlocks'] ?? [] as $child) {
+        if (($child['blockName'] ?? '') === 'core/image' && (int)($child['attrs']['id'] ?? 0) === $id) {
+            $matches = true;
+            break;
+        }
+    }
+    if (!$matches || !($full = wp_get_attachment_image_src($id, 'full'))) return $html;
+    $image = new WP_HTML_Tag_Processor($html);
+    while ($image->next_tag('IMG')) {
+        if (!$image->has_class('wp-image-'.$id)) continue;
+        $image->set_attribute('src', $full[0]);
+        // The entire supplied portrait is only about 36 KB; a single full-size
+        // source avoids WordPress reselecting a blurred historical thumbnail.
+        $image->set_attribute('srcset', $full[0].' 1x');
+        $image->remove_attribute('sizes');
+        $image->set_attribute('width', (int)$full[1]);
+        $image->set_attribute('height', (int)$full[2]);
+        break;
+    }
+    return $image->get_updated_html();
+}

@@ -10,13 +10,23 @@ artifact_dir.mkdir(parents=True, exist_ok=True)
 with sync_playwright() as pw:
     executable = shutil.which('google-chrome') or shutil.which('google-chrome-stable')
     browser = pw.chromium.launch(executable_path=executable, args=['--no-sandbox', '--disable-dev-shm-usage'])
-    for width,height in [(1440,1000),(820,1000),(390,844),(320,720)]:
+    for width,height in [(1440,1000),(1275,703),(1100,900),(820,1000),(390,844),(320,720)]:
         page=browser.new_page(viewport={'width':width,'height':height},device_scale_factor=1)
         response=page.goto(url,wait_until='networkidle')
         assert response and response.ok
         assert page.locator('body.stp-portal-landing.stp-multipage').count()==1
         assert page.locator('main h1').count()==1
-        assert page.locator('.stp-profile img').evaluate('img => img.complete && img.naturalWidth > 0')
+        portrait=page.locator('.stp-hero .stp-profile img')
+        assert portrait.evaluate('img => img.complete && img.naturalWidth >= 720')
+        assert portrait.evaluate('img => !/-[0-9]+x[0-9]+\\.webp/.test(img.currentSrc)'), 'Portrait must not use a historical thumbnail'
+        assert page.locator('.stp-hero h1').evaluate("e => getComputedStyle(e).hyphens === 'none'")
+        if width>1060:
+            logo=page.locator('.stp-header-logo')
+            assert logo.is_visible() and logo.bounding_box()['width']>=200
+            assert logo.evaluate("e => getComputedStyle(e).backgroundColor === 'rgba(0, 0, 0, 0)'")
+            assert page.locator('#stp-primary-nav').bounding_box()['y'] >= logo.bounding_box()['y']+logo.bounding_box()['height']
+            bounds=page.locator('.stp-hero .stp-profile figure').bounding_box()
+            assert bounds['height'] > bounds['width'], 'Desktop portrait should be vertical'
         assert page.locator('.stp-hero .stp-profile figure').bounding_box()['width'] > (110 if width<=600 else 250)
         assert page.locator('.stp-home-grid').bounding_box()['y'] < (950 if width<=600 else 1070), 'Recent work should be readily visible'
         assert page.locator('.stp-header').evaluate('e => getComputedStyle(e).backgroundColor')=='rgb(255, 255, 255)'
@@ -46,7 +56,7 @@ with sync_playwright() as pw:
         nav=page.locator('#stp-primary-nav')
         names=['Stadtratsarbeit','Themen','Aktuelles','Transparenz','Über mich','Presse','Kontakt']
         urls={name:nav.get_by_role('link',name=name,exact=True).get_attribute('href') for name in names} if width>1060 else {}
-        if width in (1440,390):
+        if width in (1440,1275,390):
             page.screenshot(path=str(artifact_dir/f'portal-{width}.png'))
             if width==390: page.screenshot(path=str(artifact_dir/'portal-390-full.png'),full_page=True)
         if width<=1060:

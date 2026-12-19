@@ -1,6 +1,6 @@
 # Stadtrat-Transparenz für WordPress
 
-Die WordPress-Migration basiert auf `main` (Datenstand 18.12.2026), nicht auf offenen Pull Requests. Die statische GitHub-Pages-Seite bleibt unverändert. Ein Mandatsplugin (Version 1.7.4) mit öffentlichen RSS-Feeds, keine ACF-/Elementor-/Premium-Abhängigkeit, PHP ab 7.4, WordPress ab 6.4 (für Betrieb aktuelle unterstützte Versionen verwenden).
+Die WordPress-Migration basiert auf `main` (Datenstand 18.12.2026), nicht auf offenen Pull Requests. Die statische GitHub-Pages-Seite bleibt unverändert. Ein Mandatsplugin (Version 1.7.5) mit öffentlichen RSS-Feeds, keine ACF-/Elementor-/Premium-Abhängigkeit, PHP ab 7.4, WordPress ab 6.4 (für Betrieb aktuelle unterstützte Versionen verwenden).
 
 ## Installation auf der Stadtratsseite
 
@@ -141,3 +141,9 @@ Beim Update des Plugins bleiben bestehende Blockinhalte, Texte, Medien, Anträge
 
 - Konkrete Social-Media-Aufgaben, verständliche Anforderungs- und Angebotslisten, vorhandene Produktionstechnik, flexible Arbeitszeiten und mobiles Arbeiten nach Absprache. Vereinbarte Vergütung und Umfang bleiben unverändert. Kein Vereins- oder Wahlkampfauftrag.
 - Bereits vorbereitete Stellenentwürfe mit exakt unverändertem Original-Anzeigentext erhalten die neue Fassung; redaktionelle Zusätze bleiben erhalten. Individuell umgeschriebene oder veröffentlichte Seiten werden nicht automatisch überschrieben. Die LAN-Vorschau und Datenschutzfreigabe bleiben unverändert.
+
+### Version 1.7.5 – Desktop-Kopfzeile und Porträt
+
+- Auf Desktop erhält das unveränderte Vereinslogo mit weißer Wortmarke einen durchgehenden dunklen Kopfbereich. Die Navigation ist separat und hat mehr Platz. Mobil bleibt die bisherige Menüführung erhalten.
+- Die Startseite zeigt das Porträt in einem kleineren, hochformatigen Ausschnitt statt einer stark vergrößerten Querformat-Kachel. Die Hauptüberschrift wird nicht automatisch getrennt.
+- Das mitgelieferte Porträt (720 × 1080 Pixel) wird auch bei bestehenden WordPress-Blöcken in Originalauflösung ausgeliefert. Redaktionelle Inhalte und separat gewählte Bilder bleiben unverändert.

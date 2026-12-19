@@ -620,3 +620,50 @@ body.stp-portal-page {--stp-header-height:80px;}
 @media (max-width:600px) {
     .stp-portal-page .stp-job-teaser {align-items:flex-start;flex-direction:column;gap:.7rem;}
 }
+
+
+/* 1.7.5 — intentional desktop masthead: use the original white/orange wordmark
+   on a continuous dark background; navigation sits on its own light row. */
+.stp-portal-page .stp-hero .stp-intro h1 {
+    hyphens:none;overflow-wrap:normal;word-break:normal;text-wrap:balance;
+}
+@media(min-width:1061px) {
+    body.stp-portal-page {--stp-header-height:113px;}
+    .stp-portal-page .stp-header {
+        background:#fff linear-gradient(to bottom,#191b20 0 64px,#fff 64px);
+    }
+    .stp-portal-page .stp-header-top {
+        display:grid;grid-template-columns:minmax(0,1fr) auto;
+        grid-template-rows:64px 48px;min-height:112px;gap:0;align-items:center;
+    }
+    .stp-portal-page .stp-brand {color:#fff;justify-self:start;padding-block:.3rem;}
+    .stp-portal-page .stp-brand-role {color:#d7d9de;}
+    .stp-portal-page .stp-brand:focus-visible {outline-color:#ffb36b;}
+    .stp-portal-page .stp-header-logo {
+        display:block;grid-column:2;grid-row:1;justify-self:end;
+        width:210px;height:auto;max-height:54px;object-fit:contain;
+        background:transparent;padding:0;border-radius:0;
+    }
+    .stp-portal-page #stp-primary-nav {
+        grid-column:1/-1;grid-row:2;margin:0;width:100%;
+        justify-content:flex-start;gap:clamp(.65rem,1.8vw,1.6rem);
+    }
+    .stp-portal-page #stp-primary-nav a {font-size:.91rem;min-height:44px;}
+    .stp-portal-page #stp-primary-nav a.stp-nav-contact {margin-left:auto;min-height:38px;padding-inline:1.15rem;}
+    .stp-portal-landing .stp-full-home > .stp-hero {
+        grid-template-columns:minmax(0,1fr) minmax(0,clamp(300px,31vw,400px));
+        column-gap:clamp(32px,5vw,76px);align-items:start;
+        grid-template-rows:auto auto auto auto 1fr;
+    }
+    .stp-portal-page .stp-hero .stp-intro {align-self:start;margin-bottom:1.6rem;}
+    .stp-portal-page .stp-hero .stp-intro h1 {
+        font-size:clamp(2.8rem,4.35vw,4rem);max-width:100%;
+        letter-spacing:-.045em;line-height:1.08;
+    }
+    .stp-portal-page .stp-hero .stp-profile > figure {
+        align-self:start;justify-self:end;width:100%;height:auto;
+        aspect-ratio:4/5;max-height:none;min-height:0;
+    }
+    .stp-portal-page .stp-hero .stp-profile > figure img {object-position:50% 35%;}
+    .stp-portal-page .stp-hero .stp-profile > p:last-child {align-self:start;}
+}
