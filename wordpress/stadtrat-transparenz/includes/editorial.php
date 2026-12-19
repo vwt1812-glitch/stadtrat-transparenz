@@ -340,15 +340,23 @@ function stp_profile_full_portrait($html, $block) {
 }
 
 
-/** Show the existing association artwork only as a subordinate, non-linking
- * illustration beside the factual election affiliation in the personal profile.
- * The text is still the editable WordPress source, and the asset is local. */
+/** Render the name, mandate and affiliation as one identity unit. The original
+ * paragraph remains editable; only documented default variants are recognized. */
 function stp_profile_affiliation_logo($html, $block) {
     $classes=preg_split('/\s+/', $block['attrs']['className']??'', -1, PREG_SPLIT_NO_EMPTY);
     if (!in_array('stp-profile',$classes,true)) return $html;
-    $role='Stadtrat seit Mai 2026 · Wahlvorschlag: PIRATEN &amp; Humanisten e.V.';
-    $needle='>'.$role.'</p>';
-    if (substr_count($html,$needle)!==1) return $html;
-    $logo='<span class="stp-affiliation-mark"><img class="stp-affiliation-logo" src="'.esc_url(STP_URL.'assets/logo.png').'" alt="" width="1323" height="341"></span>';
-    return str_replace($needle,'>'.$role.$logo.'</p>',$html);
+    $roles=[
+        'Stadtrat für PIRATEN &amp; Humanisten e.V. · seit Mai 2026',
+        'Stadtrat seit Mai 2026 · Wahlvorschlag: PIRATEN &amp; Humanisten e.V.',
+        'Stadtrat seit Mai 2026 · PIRATEN &amp; Humanisten',
+    ];
+    foreach ($roles as $role) {
+        $pattern='~(<h2\b[^>]*>Lukas Küffner</h2>)\s*<p(?:\s[^>]*)?>'.preg_quote($role,'~').'</p>~u';
+        if (preg_match_all($pattern,$html)!==1) continue;
+        $logo='<span class="stp-affiliation-mark"><img class="stp-affiliation-logo" src="'.esc_url(STP_URL.'assets/logo.png').'" alt="" width="1323" height="341"></span>';
+        return preg_replace_callback($pattern,function($match) use($logo) {
+            return '<div class="stp-profile-identity"><div class="stp-profile-identity-text">'.$match[1].'<p class="stp-profile-role">Stadtrat für PIRATEN &amp; Humanisten e.V.<br><span>Seit Mai 2026</span></p></div>'.$logo.'</div>';
+        },$html,1);
+    }
+    return $html;
 }

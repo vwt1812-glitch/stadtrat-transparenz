@@ -26,9 +26,9 @@ stp_test($portrait_tag->get_attribute('src')===$portrait_full[0] && $portrait_ta
 $custom_profile=$profile_block;
 $custom_profile['innerBlocks'][0]['attrs']['id']=$portrait_id+1;
 stp_test(stp_profile_full_portrait($legacy_portrait,$custom_profile)===$legacy_portrait,'Andere redaktionelle Bildauswahl wird nicht ersetzt');
-$affiliation='<p>Stadtrat seit Mai 2026 · Wahlvorschlag: PIRATEN &amp; Humanisten e.V.</p>';
+$affiliation='<h2 class="wp-block-heading">Lukas Küffner</h2><p>Stadtrat seit Mai 2026 · Wahlvorschlag: PIRATEN &amp; Humanisten e.V.</p>';
 $logo_html=stp_profile_affiliation_logo($affiliation,$profile_block);
-stp_test(strpos($logo_html,'stp-affiliation-logo')!==false && strpos($logo_html,'<a ')===false,'Kleines nicht verlinktes Vereinslogo nur im sachlichen Profil');
+stp_test(strpos($logo_html,'stp-profile-identity')!==false && strpos($logo_html,'stp-affiliation-logo')!==false && strpos($logo_html,'<a ')===false && strpos($logo_html,'Wahlvorschlag')===false && strpos($logo_html,'Stadtrat für PIRATEN &amp; Humanisten e.V.')!==false,'Kleines nicht verlinktes Vereinslogo nur im sachlichen Profil');
 stp_test(stp_profile_affiliation_logo($affiliation,['attrs'=>['className'=>'stp-budget']])===$affiliation,'Kein Vereinslogo in der Budgetansicht');
 
 
@@ -99,6 +99,25 @@ stp_test(!is_wp_error(stp_migrate_profile_social_links()),'Social-Media-Standard
 $restored_profile=get_post_field('post_content',$map['home']);
 stp_test(strpos($restored_profile,'https://instagram.com/vwt1812')!==false && strpos($restored_profile,'Dieser eigene Text bleibt erhalten.')!==false,'Vier Standardkanäle im bestehenden Profil ohne Verlust eigener Texte');
 wp_update_post(wp_slash(['ID'=>$map['home'],'post_content'=>$identity_snapshot]));
+
+
+// Existing 1.7.7 site: migrate only old exported copy, preserve finances and custom text.
+$home_177=get_post_field('post_content',$map['home']);
+$budget_177=get_post_field('post_content',$map['transparenz']);
+$old_role=str_replace('Stadtrat für PIRATEN &amp; Humanisten e.V. · seit Mai 2026','Stadtrat seit Mai 2026 · Wahlvorschlag: PIRATEN &amp; Humanisten e.V.',$home_177).stp_paragraph('Mein eigener Profilzusatz bleibt.');
+$old_budget=str_replace('Die Aufwandsentschädigung erhalte ich persönlich. Das Arbeitsbudget steht mir ausschließlich für die Kosten meiner Stadtratsarbeit zur Verfügung.','Zwei Töpfe, sauber getrennt: Die Aufwandsentschädigung ist mein persönliches Einkommen als Stadtrat. Das Arbeitsbudget ist für meine Stadtratsarbeit bestimmt.',$budget_177).stp_paragraph('Eigener Auszahlungsvermerk bleibt.');
+wp_update_post(wp_slash(['ID'=>$map['home'],'post_content'=>$old_role]));
+wp_update_post(wp_slash(['ID'=>$map['transparenz'],'post_content'=>$old_budget]));
+$financial_state=get_option('stp_budget');
+delete_option('stp_profile_identity_178');
+stp_test(!is_wp_error(stp_migrate_profile_identity_178()),'1.7.7-Standardtexte auf bestehender Installation aktualisiert');
+$current_home=get_post_field('post_content',$map['home']);
+$current_budget=get_post_field('post_content',$map['transparenz']);
+stp_test(strpos($current_home,'Wahlvorschlag')===false && strpos($current_home,'Stadtrat für PIRATEN &amp; Humanisten e.V. · seit Mai 2026')!==false && strpos($current_home,'Mein eigener Profilzusatz bleibt.')!==false,'Natürliche Mandatsbezeichnung, eigener Profilzusatz erhalten');
+stp_test(strpos($current_budget,'Die Aufwandsentschädigung erhalte ich persönlich.')!==false && strpos($current_budget,'Eigener Auszahlungsvermerk bleibt.')!==false && get_option('stp_budget')===$financial_state,'Budgettext geändert, eigene Texte und Finanzwerte unverändert');
+stp_test(stp_migrate_profile_identity_178()===true && get_post_field('post_content',$map['home'])===$current_home,'Wiederholte Migration ändert nichts');
+wp_update_post(wp_slash(['ID'=>$map['home'],'post_content'=>$home_177]));
+wp_update_post(wp_slash(['ID'=>$map['transparenz'],'post_content'=>$budget_177]));
 
 $feed = stp_public_items()->get_data();
 stp_test($feed['schema_version']===2 && count($feed['items'])===6,'Allgemeine Schnittstelle zeigt sechs öffentliche Anträge');
@@ -207,7 +226,7 @@ foreach (['antraege','ausschuesse','termine','budget','ueberblick','berichte','s
 $original_budget = get_option('stp_budget');
 stp_test(stp_budget()['anspruch']===100000 && stp_budget()['anspruch_stand']==='Dezember 2026','Neuimport: 1.000 Euro monatlicher Mandatsbudgetanspruch');
 stp_test(strpos(stp_render_ueberblick(),'1.000 €')!==false && strpos(stp_render_budget(),'1.000 €')!==false,'Startseite und Transparenz zeigen denselben aktuellen Anspruch');
-stp_test(strpos(stp_render_budget(),'nicht dem Verein')!==false && stripos(stp_render_budget(),'PIRATEN &amp; Humanisten')===false && strpos(stp_render_budget(),'Stand Auszahlungsangaben · Oktober 2026')!==false,'Persönlicher Mandatsanspruch und früherer Auszahlungsstand eindeutig getrennt');
+stp_test(strpos(stp_render_budget(),'Dieses Budget steht mir für die Kosten meiner Stadtratsarbeit zur Verfügung.')!==false && stripos(stp_render_budget(),'Verein')===false && stripos(stp_render_budget(),'PIRATEN &amp; Humanisten')===false && strpos(stp_render_budget(),'Stand Auszahlungsangaben · Oktober 2026')!==false,'Persönlicher Mandatsanspruch und früherer Auszahlungsstand eindeutig getrennt');
 // Existing installations should correct only the old rate, not financial records or custom texts.
 $legacy=$original_budget; $legacy['anspruch']=105000; unset($legacy['anspruch_stand']);
 $legacy['ausgezahlt']=123456; $legacy['text']='Eigener Redaktionstext'; $legacy['stand']='November 2026';

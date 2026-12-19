@@ -694,15 +694,51 @@ body.stp-portal-page {--stp-header-height:80px;}
 }
 
 
-/* 1.7.7 — a small factual affiliation mark, never the site masthead. */
-.stp-portal-page .stp-affiliation-mark {
-    display:inline-flex;vertical-align:middle;margin:.28rem .4rem .1rem;
-    padding:4px 6px;background:#191b20;border-radius:3px;max-width:100%;
+/* 1.7.8: a single, deliberate name and affiliation lockup. */
+.stp-portal-page .stp-profile .stp-profile-identity {
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    min-width:0;margin-block:1.1rem .7rem;padding-bottom:.7rem;
+    border-bottom:1px solid var(--stp-line);
 }
-.stp-portal-page .stp-affiliation-mark .stp-affiliation-logo {
+.stp-portal-page .stp-profile-identity-text {min-width:0;}
+.stp-portal-page .stp-profile .stp-profile-identity h2 {
+    font-size:clamp(1.35rem,1.8vw,1.85rem);line-height:1.12;letter-spacing:-.035em;
+    margin:0 0 .28rem;color:var(--stp-ink);
+}
+.stp-portal-page .stp-profile .stp-profile-identity .stp-profile-role {
+    color:var(--stp-ink);font-weight:550;font-size:.86rem;line-height:1.4;margin:0;padding:0;
+}
+.stp-portal-page .stp-profile-role span {color:var(--stp-secondary);font-weight:400;font-size:.82rem;}
+.stp-portal-page .stp-affiliation-mark {
+    flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+    padding:6px 7px;background:#191b20;border-radius:4px;max-width:36%;
+}
+.stp-portal-page .stp-affiliation-logo {
     display:block;width:118px;height:auto;max-width:100%;object-fit:contain;
 }
-@media(max-width:600px) {
-    .stp-portal-page .stp-affiliation-mark {display:flex;width:max-content;margin:.35rem 0 .15rem;padding:3px 4px;}
-    .stp-portal-page .stp-affiliation-mark .stp-affiliation-logo {width:102px;}
+.stp-portal-page .stp-hero .stp-profile > .stp-profile-identity {
+    grid-row:2;align-self:start;margin:0 0 .7rem;padding:0 0 .7rem;
+}
+.stp-portal-page .stp-profile:has(.stp-profile-identity) > p:first-of-type {
+    color:var(--stp-secondary);font-weight:400;font-size:.92rem;
+}
+@media (min-width:801px) {
+    .stp-portal-page .stp-hero .stp-profile > .stp-profile-identity ~ p {grid-column:1;}
+}
+@media (max-width:600px) {
+    .stp-portal-page .stp-hero .stp-profile:has(.stp-profile-identity) > .stp-profile-identity {
+        grid-column:1/-1;grid-row:2;margin:0 0 .3rem;padding:0 0 .6rem;
+    }
+    .stp-portal-page .stp-hero .stp-profile:has(.stp-profile-identity) > figure {
+        grid-row:3/span 2;max-height:246px;min-height:0;
+    }
+    .stp-portal-page .stp-hero .stp-profile:has(.stp-profile-identity) > p:first-of-type {
+        grid-row:3;font-size:.84rem;line-height:1.48;
+    }
+    .stp-portal-page .stp-hero .stp-profile:has(.stp-profile-identity) > p:last-child {grid-row:4;}
+    .stp-portal-page .stp-profile .stp-profile-identity h2 {font-size:1.2rem;}
+    .stp-portal-page .stp-profile .stp-profile-identity .stp-profile-role {font-size:.77rem;}
+    .stp-portal-page .stp-profile-role span {font-size:.74rem;}
+    .stp-portal-page .stp-affiliation-logo {width:102px;}
+    .stp-portal-page .stp-affiliation-mark {padding:5px 6px;max-width:38%;}
 }

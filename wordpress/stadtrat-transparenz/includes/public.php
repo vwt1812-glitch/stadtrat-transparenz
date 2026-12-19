@@ -182,7 +182,7 @@ function stp_render_antraege() {
 function stp_render_budget() {
     $b = stp_budget(); $spent = stp_spent();
     $out = '<div class="stp-metrics"><article><small>Aufwandsentschädigung · monatlich</small><strong>'.esc_html(stp_euro($b['entschaedigung'])).'</strong><p>Persönliches Einkommen als Stadtrat.</p></article>'.
-        '<article><small>Mandatsbezogenes Arbeitsbudget · monatlich</small><strong>'.esc_html(stp_euro($b['anspruch'])).'</strong><p>Dieses zweckgebundene Arbeitsbudget steht mir für meine Tätigkeit als Stadtrat im Rahmen der internen Ausschussgemeinschaft zur Verfügung. Es ist kein persönliches Einkommen und steht nicht dem Verein zu.</p>'.($b['anspruch_stand']?'<small>Stand Monatsanspruch: '.esc_html($b['anspruch_stand']).'</small>':'').'</article></div>'.
+        '<article><small>Mein Arbeitsbudget · monatlich</small><strong>'.esc_html(stp_euro($b['anspruch'])).'</strong><p>Dieses Budget steht mir für die Kosten meiner Stadtratsarbeit zur Verfügung. Die Mittel sind zweckgebunden und werden über die interne Ausschussgemeinschaft abgerechnet.</p>'.($b['anspruch_stand']?'<small>Stand Monatsanspruch: '.esc_html($b['anspruch_stand']).'</small>':'').'</article></div>'.
         '<div class="stp-budget-card"><small>Stand Auszahlungsangaben · '.esc_html($b['stand'] ?: 'Noch nicht angegeben').'</small>'.
         '<h3>Erfasste Ausgaben: '.esc_html(stp_euro($spent)).'</h3>'.
         ($b['ausgezahlt'] > 0 ? '<div class="stp-budget-progress"><progress max="'.esc_attr($b['ausgezahlt']).'" value="'.esc_attr(min($spent,$b['ausgezahlt'])).'" aria-label="Ausgaben bezogen auf ausgezahltes Arbeitsbudget"></progress><small>'.esc_html(stp_euro($spent).' ausgegeben · '.stp_euro($b['ausgezahlt']).' ausgezahlt').'</small></div>' : '').

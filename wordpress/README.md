@@ -1,6 +1,6 @@
 # Stadtrat-Transparenz für WordPress
 
-Die WordPress-Migration basiert auf `main` (Datenstand 18.12.2026), nicht auf offenen Pull Requests. Die statische GitHub-Pages-Seite bleibt unverändert. Ein Mandatsplugin (Version 1.7.7) mit öffentlichen RSS-Feeds, keine ACF-/Elementor-/Premium-Abhängigkeit, PHP ab 7.4, WordPress ab 6.4 (für Betrieb aktuelle unterstützte Versionen verwenden).
+Die WordPress-Migration basiert auf `main` (Datenstand 18.12.2026), nicht auf offenen Pull Requests. Die statische GitHub-Pages-Seite bleibt unverändert. Ein Mandatsplugin (Version 1.7.8) mit öffentlichen RSS-Feeds, keine ACF-/Elementor-/Premium-Abhängigkeit, PHP ab 7.4, WordPress ab 6.4 (für Betrieb aktuelle unterstützte Versionen verwenden).
 
 ## Installation auf der Stadtratsseite
 
@@ -160,3 +160,9 @@ Beim Update des Plugins bleiben bestehende Blockinhalte, Texte, Medien, Anträge
 - Das unveränderte Vereinslogo ist als kleines, nicht verlinktes Zeichen beim sachlichen Wahlvorschlag im persönlichen Profil auf Startseite und „Über mich“ sichtbar. Kein Logo in Kopf-/Fußzeile und Budgetübersicht.
 - Die bisherigen Links zu Mastodon, X, Instagram und Bluesky erscheinen wieder bei den Kontaktangaben. Bei bereits installierter Version 1.7.6 wird nur der exakt unveränderte, verkürzte Standard-Kontaktblock im Profil aktualisiert; redaktionelle Änderungen bleiben erhalten.
 - Verlinkung per normalem externem Link; die Zweckbindung von Mitarbeiterzeit und mandatsbezogenen Beiträgen auf ggf. gemischt genutzten persönlichen Kanälen bleibt zu beachten. Die konkrete Abrechnung mit den Zentralen Diensten abstimmen.
+
+### Version 1.7.8 – Profil und Budget
+
+- Name, Mandatsbezeichnung und das kleine Logo sind eine gemeinsam ausgerichtete Profilzeile. Auf schmalen Displays steht sie über Porträt und Kurzprofil; die Zugehörigkeit lautet „Stadtrat für PIRATEN & Humanisten e.V.“, mit Amtsbeginn in einer zweiten Zeile.
+- Im öffentlichen Budgetabschnitt wird der Verein auch nicht mehr als Abgrenzung erwähnt. Der Monatsanspruch, die Auszahlungen und die Ausgaben bleiben unverändert.
+- Einmalige Migration aktualisiert die bekannten alten Standardabsätze in aktiven Portal-Seiten, ohne benutzerdefinierte Inhalte, Beträge oder Ausgaben zu überschreiben. Im LAN-Setup läuft sie automatisch, bei regulärem Update beim nächsten Admin-Aufruf. Die Profilanzeige erkennt auch die bisherigen Standardabsätze vor der Migration.
