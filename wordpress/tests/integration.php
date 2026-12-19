@@ -209,6 +209,17 @@ delete_option('stp_launch_address_172');
 stp_test(!is_wp_error(stp_launch_migrate_address()) && get_post_field('post_content',$launch['impressum'])===$imprint && get_post_field('post_content',$launch['datenschutz'])===$privacy,'Auch Entwürfe der Version 1.7.1 erhalten die neue Mandatsbezeichnung');
 
 stp_test(strpos(get_post_field('post_content',$launch['stellen']),'16 € brutto')!==false && strpos(get_post_field('post_content',$launch['stellen']),'32 Stunden')!==false && strpos(get_post_field('post_content',$launch['stellen']),'Februar 2027')!==false,'Stellenanzeige enthält bestätigte Konditionen');
+$job_new=get_post_field('post_content',$launch['stellen']);
+stp_test(strpos($job_new,'Redaktionsplan')!==false && strpos($job_new,'Open-Source-Software')!==false && strpos($job_new,'Arbeitsproben')!==false && strpos($job_new,'Wahlkampf sind nicht Teil')!==false,'Neue Stellenanzeige priorisiert Content, digitale Werkzeuge und Mandatsarbeit');
+$job_extra=stp_paragraph('Eigene redaktionelle Ergänzung.');
+wp_update_post(wp_slash(['ID'=>$launch['stellen'],'post_content'=>stp_jobs_blocks_170().$job_extra]));
+delete_option('stp_launch_job_174');
+stp_test(!is_wp_error(stp_launch_migrate_job_174()) && get_post_field('post_content',$launch['stellen'])===$job_new.$job_extra && get_post_status($launch['stellen'])==='draft','Bestehende unveränderte Anzeige erhält neuen Text; redaktioneller Zusatz und Entwurfsstatus bleiben erhalten');
+$job_custom=str_replace('Du hast Lust, Kommunalpolitik','Eigener Einstieg: Kommunalpolitik',stp_jobs_blocks_170());
+wp_update_post(wp_slash(['ID'=>$launch['stellen'],'post_content'=>$job_custom]));
+delete_option('stp_launch_job_174');
+stp_test(!is_wp_error(stp_launch_migrate_job_174()) && get_post_field('post_content',$launch['stellen'])===$job_custom,'Individuell umgeschriebene Anzeige wird nicht überschrieben');
+wp_update_post(wp_slash(['ID'=>$launch['stellen'],'post_content'=>$job_new]));
 stp_test(!stp_launch_job_url() && !stp_launch_imprint_url() && (int)get_option('wp_page_for_privacy_policy')===$before_privacy,'Keine ungeprüften Entwürfe öffentlich verlinkt');
 wp_update_post(['ID'=>$launch['datenschutz'],'post_status'=>'publish']);
 stp_test(get_post_status($launch['datenschutz'])==='draft','Datenschutz mit offenen Prüfhinweisen nicht veröffentlichbar');

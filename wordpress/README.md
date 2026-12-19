@@ -1,6 +1,6 @@
 # Stadtrat-Transparenz für WordPress
 
-Die WordPress-Migration basiert auf `main` (Datenstand 18.12.2026), nicht auf offenen Pull Requests. Die statische GitHub-Pages-Seite bleibt unverändert. Ein Mandatsplugin (Version 1.7.3) mit öffentlichen RSS-Feeds, keine ACF-/Elementor-/Premium-Abhängigkeit, PHP ab 7.4, WordPress ab 6.4 (für Betrieb aktuelle unterstützte Versionen verwenden).
+Die WordPress-Migration basiert auf `main` (Datenstand 18.12.2026), nicht auf offenen Pull Requests. Die statische GitHub-Pages-Seite bleibt unverändert. Ein Mandatsplugin (Version 1.7.4) mit öffentlichen RSS-Feeds, keine ACF-/Elementor-/Premium-Abhängigkeit, PHP ab 7.4, WordPress ab 6.4 (für Betrieb aktuelle unterstützte Versionen verwenden).
 
 ## Installation auf der Stadtratsseite
 
@@ -136,3 +136,8 @@ Beim Update des Plugins bleiben bestehende Blockinhalte, Texte, Medien, Anträge
 ### Version 1.7.3 – Lokale Stellenvorschau
 
 - Der isolierte LAN-Teststack zeigt den Stellenentwurf auf der Startseite sowie im Footer. Die Vorschau ist ohne Anmeldung im Heimnetz erreichbar und als noch nicht veröffentlicht gekennzeichnet. Die Anzeige bleibt in WordPress ein Entwurf; Datenschutz- und Veröffentlichungsfreigaben für die öffentliche Website sind unverändert. Die Vorschau erfordert die separate LAN-MU-Plugin-Konfiguration, lokale WordPress-Umgebung, private IPv4 und deaktivierte Indexierung.
+
+### Version 1.7.4 – Überarbeitete Stellenausschreibung
+
+- Konkrete Social-Media-Aufgaben, verständliche Anforderungs- und Angebotslisten, vorhandene Produktionstechnik, flexible Arbeitszeiten und mobiles Arbeiten nach Absprache. Vereinbarte Vergütung und Umfang bleiben unverändert. Kein Vereins- oder Wahlkampfauftrag.
+- Bereits vorbereitete Stellenentwürfe mit exakt unverändertem Original-Anzeigentext erhalten die neue Fassung; redaktionelle Zusätze bleiben erhalten. Individuell umgeschriebene oder veröffentlichte Seiten werden nicht automatisch überschrieben. Die LAN-Vorschau und Datenschutzfreigabe bleiben unverändert.

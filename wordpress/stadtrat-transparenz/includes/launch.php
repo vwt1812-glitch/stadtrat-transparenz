@@ -128,7 +128,8 @@ function stp_privacy_blocks() {
         stp_heading('9. Sicherheit und Aktualisierung',2).
         stp_paragraph('Für den öffentlichen Betrieb wird eine verschlüsselte HTTPS-Verbindung eingesetzt. Zugriff auf redaktionelle und sonstige nichtöffentliche Daten ist auf befugte Personen begrenzt. Die Datenschutzerklärung wird bei Änderungen der eingesetzten Dienste oder der Verarbeitungszwecke aktualisiert. Eine HTTPS-Verbindung zur Website ersetzt keine Ende-zu-Ende-Verschlüsselung von E-Mails.');
 }
-function stp_jobs_blocks() {
+// Original announcement, retained only to recognize unchanged draft content during upgrades.
+function stp_jobs_blocks_170() {
     return stp_paragraph('Du hast Lust, Kommunalpolitik verständlich zu vermitteln und die Arbeit im Nürnberger Stadtrat mitzugestalten? Für mein Stadtratsbüro suche ich Unterstützung, insbesondere in der digitalen Öffentlichkeitsarbeit.').
         stp_heading('Mitarbeiter:in für Social Media und Stadtratsarbeit (m/w/d)',2).
         stp_group(stp_launch_lines(['Minijob · ca. 32 Stunden im Monat (rund 7–8 Stunden pro Woche)','16 € brutto pro Stunde','Arbeitsort: Nürnberg, Stadtratsbüro','Beginn: frühestens Februar 2027, nach Absprache']),'','stp-job-facts').
@@ -143,6 +144,64 @@ function stp_jobs_blocks() {
         stp_heading('Interesse?',2).
         stp_paragraph('Schick mir eine kurze Vorstellung und einen Lebenslauf per E-Mail. Wenn du bereits Beispiele deiner Arbeit hast, kannst du sie gerne freiwillig ergänzen. Bewerbungen sind unabhängig von Geschlecht, Herkunft, Religion, Behinderung, Alter oder sexueller Identität willkommen. Arbeitgeber bin ich, Lukas Küffner, als Stadtrat; die Stelle ist kein Arbeitsverhältnis mit der Stadt Nürnberg oder dem Verein.').
         stp_launch_email().stp_shortcode_block('stadtrat_bewerbungsdatenschutz');
+}
+// Native Gutenberg list/list-item blocks, editable without extra plugins.
+function stp_job_list($items) {
+    $out='<!-- wp:list --><ul class="wp-block-list">';
+    foreach ($items as $item) $out.='<!-- wp:list-item --><li>'.esc_html($item).'</li><!-- /wp:list-item -->';
+    return $out.'</ul><!-- /wp:list -->'."\n";
+}
+function stp_jobs_blocks() {
+    return stp_heading('Mitarbeiter:in für Social Media und Stadtratsarbeit (m/w/d)',2).
+        stp_paragraph('Du hast Lust, Kommunalpolitik verständlich zu machen? Du entwickelst gern kreative Ideen für Social Media und möchtest erleben, wie Entscheidungen im Nürnberger Stadtrat entstehen? Dann freue ich mich darauf, dich kennenzulernen! Für mein Stadtratsbüro suche ich Unterstützung mit Schwerpunkt digitale Öffentlichkeitsarbeit.').
+        stp_group(stp_launch_lines(['Minijob · ca. 32 Stunden im Monat (rund 7–8 Stunden pro Woche)','16 € brutto pro Stunde','Arbeitsort: Nürnberg, Stadtratsbüro · teilweise mobil nach Absprache','Beginn: frühestens Februar 2027, nach Absprache']),'','stp-job-facts').
+        stp_heading('Deine Aufgaben',2).
+        stp_job_list([
+            'Entwickle gemeinsam mit mir Ideen für verständliche Beiträge, regelmäßige Formate und einen Redaktionsplan für die Mandatskanäle.',
+            'Erstelle und bearbeite Fotos, kurze Videos, Reels, Stories und Grafiken; bereite Beiträge redaktionell vor und unterstütze ihre Veröffentlichung nach Abstimmung.',
+            'Begleite ausgewählte öffentliche Stadtratssitzungen und kommunalpolitische Termine, soweit es für die Berichterstattung sinnvoll ist.',
+            'Recherchiere kommunalpolitische Themen, unterstütze die Vorbereitung von Anträgen, Anfragen und Sitzungen und hilf bei der Pflege der Mandatswebsite und bei der Büroorganisation.',
+        ]).
+        stp_paragraph('Der Schwerpunkt liegt auf Social Media und kreativer Öffentlichkeitsarbeit. Die Stelle dient ausschließlich meiner Stadtratsarbeit; Vereins- und Parteiarbeit sowie Wahlkampf sind nicht Teil deiner Aufgaben.').
+        stp_heading('Das bringst du mit',2).
+        stp_job_list([
+            'Neugier auf Kommunalpolitik und Freude daran, auch komplexe Themen verständlich zu erklären.',
+            'Ein gutes Sprachgefühl, sichere Deutschkenntnisse und Interesse an sozialen Medien, Bildern und Videos.',
+            'Eine eigenständige, zuverlässige und strukturierte Arbeitsweise sowie einen diskreten Umgang mit vertraulichen Informationen.',
+            'Erste Erfahrung mit Content-Erstellung, Grafik- oder Videoschnitt-Tools ist hilfreich. Interesse an digitalen Werkzeugen, KI und Open-Source-Software ist willkommen, aber kein Muss.',
+        ]).
+        stp_paragraph('Ein bestimmter Studiengang oder eine abgeschlossene Berufs- bzw. Hochschulausbildung ist nicht erforderlich. Studierende, Auszubildende und Quereinsteiger:innen sind ausdrücklich willkommen.').
+        stp_heading('Was dich erwartet',2).
+        stp_job_list([
+            'Flexible Arbeitszeiten nach gemeinsamer Absprache – gut mit Studium, Ausbildung oder anderen Verpflichtungen vereinbar.',
+            'Ein zentral gelegenes Stadtratsbüro in Nürnberg und die Möglichkeit, einen Teil der Aufgaben nach Absprache mobil zu erledigen.',
+            'Vorhandene Foto-, Audio- und Videotechnik für die kreative Arbeit; Raum für eigene Formate und Ideen.',
+            'Ein unmittelbarer Einblick in die kommunalpolitische Entscheidungsarbeit, kurze Abstimmungswege und abwechslungsreiche Aufgaben.',
+        ]).
+        stp_heading('Interesse?',2).
+        stp_paragraph('Schick mir eine kurze Vorstellung und deinen Lebenslauf per E-Mail, gerne zusammen als PDF. Wenn du bereits eigene Beiträge, Videos oder andere Arbeitsproben erstellt hast, kannst du sie freiwillig mitschicken. Ein Bewerbungsfoto ist nicht erforderlich.').
+        stp_paragraph('Ich freue mich über Bewerbungen unabhängig von Geschlecht, Herkunft, Religion, Behinderung, Alter oder sexueller Identität. Arbeitgeber bin ich, Lukas Küffner, als Stadtratsmitglied für PIRATEN & Humanisten e.V.; die Stelle ist kein Arbeitsverhältnis mit der Stadt Nürnberg oder dem Verein.').
+        stp_launch_email().stp_shortcode_block('stadtrat_bewerbungsdatenschutz');
+}
+function stp_launch_migrate_job_174() {
+    if (get_option('stp_launch_job_174')) return true;
+    $id=stp_launch_page_map()['stellen']??0;
+    if (!$id) return true;
+    if (get_post_type($id)==='page' && get_post_status($id)==='draft' && !get_post_field('post_password',$id)) {
+        $old=get_post_field('post_content',$id);
+        $original=stp_jobs_blocks_170();
+        // Keep individual changes and any additional editorial content.
+        if (substr_count($old,$original)===1) {
+            $new=str_replace($original,stp_jobs_blocks(),$old);
+            $result=wp_update_post(wp_slash(['ID'=>$id,'post_content'=>$new]),true);
+            if (is_wp_error($result) || !$result) return is_wp_error($result)?$result:new WP_Error('stp_job_update','Stellenausschreibung konnte nicht aktualisiert werden.');
+        }
+    }
+    update_option('stp_launch_job_174',true,false);
+    return true;
+}
+function stp_launch_maybe_migrate_job() {
+    if (current_user_can('manage_options')) stp_launch_migrate_job_174();
 }
 function stp_render_bewerbungsdatenschutz() {
     $url=stp_launch_application_privacy_url();
@@ -237,6 +296,8 @@ function stp_prepare_launch_pages() {
         }
         $address=stp_launch_migrate_address();
         if (is_wp_error($address)) return $address;
+        $job=stp_launch_migrate_job_174();
+        if (is_wp_error($job)) return $job;
         // Migrate only the plugin's exact original mailto link on active, managed pages.
         $ids=stp_page_map();
         $contacts=$ids?[$ids['home']??0,$ids['profil']??0]:[(int)get_option('stp_portal_page')];

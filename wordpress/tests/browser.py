@@ -33,6 +33,8 @@ with sync_playwright() as pw:
         assert page.locator('main h1').inner_text()=='Stellenausschreibung'
         assert 'Nur lokale Vorschau' in page.locator('main').inner_text()
         assert '16 € brutto' in page.locator('main').inner_text()
+        assert 'Redaktionsplan' in page.locator('main').inner_text()
+        assert page.locator('main ul.wp-block-list').count()==3
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'Job overflow {width}'
         if width in (1440,390): page.screenshot(path=str(artifact_dir/f'stellen-{width}.png'))
         page.goto(url,wait_until='networkidle')
