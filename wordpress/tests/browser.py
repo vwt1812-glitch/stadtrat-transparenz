@@ -1,0 +1,133 @@
+"""Check real LAN WordPress rendering and navigation on a disposable test stack."""
+import os
+import shutil
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+url = os.environ['STP_TEST_URL'].rstrip('/') + '/'
+artifact_dir = Path(os.environ.get('STP_BROWSER_ARTIFACTS', '/tmp/stp-browser'))
+artifact_dir.mkdir(parents=True, exist_ok=True)
+with sync_playwright() as pw:
+    executable = shutil.which('google-chrome') or shutil.which('google-chrome-stable')
+    browser = pw.chromium.launch(executable_path=executable, args=['--no-sandbox', '--disable-dev-shm-usage'])
+    for width,height in [(1440,1000),(1275,703),(1100,900),(820,1000),(390,844),(320,720)]:
+        page=browser.new_page(viewport={'width':width,'height':height},device_scale_factor=1)
+        response=page.goto(url,wait_until='networkidle')
+        assert response and response.ok
+        assert page.locator('body.stp-portal-landing.stp-multipage').count()==1
+        assert page.locator('main h1').count()==1
+        portrait=page.locator('.stp-hero .stp-profile img')
+        assert portrait.evaluate('img => img.complete && img.naturalWidth >= 720')
+        assert portrait.evaluate('img => !/-[0-9]+x[0-9]+\\.webp/.test(img.currentSrc)'), 'Portrait must not use a historical thumbnail'
+        assert page.locator('.stp-hero h1').evaluate("e => getComputedStyle(e).hyphens === 'none'")
+        if width>1060:
+            logo=page.locator('.stp-header-logo')
+            assert logo.is_visible() and logo.bounding_box()['width']>=200
+            assert logo.evaluate("e => getComputedStyle(e).backgroundColor === 'rgba(0, 0, 0, 0)'")
+            assert page.locator('#stp-primary-nav').bounding_box()['y'] >= logo.bounding_box()['y']+logo.bounding_box()['height']
+            bounds=page.locator('.stp-hero .stp-profile figure').bounding_box()
+            assert bounds['height'] > bounds['width'], 'Desktop portrait should be vertical'
+        assert page.locator('.stp-hero .stp-profile figure').bounding_box()['width'] > (110 if width<=600 else 250)
+        assert page.locator('.stp-home-grid').bounding_box()['y'] < (950 if width<=600 else 1070), 'Recent work should be readily visible'
+        assert page.locator('.stp-header').evaluate('e => getComputedStyle(e).backgroundColor')=='rgb(255, 255, 255)'
+        assert page.locator('.stp-latest-item').count()==3
+        assert page.locator('a[href^="mailto:lukas.kueffner@stadt.nuernberg.de"]').count() >= 1
+        assert page.locator('script#wp-emoji-settings').count()==0
+        assert page.locator('.stp-job-teaser').count()==1
+        assert 'Lokale Vorschau' in page.locator('.stp-job-teaser').inner_text()
+        job_url=page.locator('.stp-job-teaser a').get_attribute('href')
+        assert job_url and 'stp_lan_stellen=1' in job_url
+        assert page.locator('footer').get_by_role('link',name='Stellen',exact=True).get_attribute('href')==job_url
+        response=page.goto(job_url,wait_until='networkidle')
+        assert response and response.ok and 'noindex' in response.headers.get('x-robots-tag','')
+        assert page.locator('main h1').inner_text()=='Stellenausschreibung'
+        assert 'Nur lokale Vorschau' in page.locator('main').inner_text()
+        assert '16 € brutto' in page.locator('main').inner_text()
+        assert 'Redaktionsplan' in page.locator('main').inner_text()
+        assert page.locator('main ul.wp-block-list').count()==3
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'Job overflow {width}'
+        if width in (1440,390): page.screenshot(path=str(artifact_dir/f'stellen-{width}.png'))
+        page.goto(url,wait_until='networkidle')
+        assert not page.locator('footer').get_by_role('link',name='Impressum',exact=True).count(), 'Impressumsentwurf bleibt intern'
+        assert '1.000 €' in page.locator('.stp-ueberblick').inner_text()
+        assert '1.050 €' not in page.locator('.stp-ueberblick').inner_text()
+        assert page.locator('.stp-motion').count()==0, 'Full archive should not be on homepage'
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'Home overflow {width}'
+        nav=page.locator('#stp-primary-nav')
+        names=['Stadtratsarbeit','Themen','Aktuelles','Transparenz','Über mich','Presse','Kontakt']
+        urls={name:nav.get_by_role('link',name=name,exact=True).get_attribute('href') for name in names} if width>1060 else {}
+        if width in (1440,1275,390):
+            page.screenshot(path=str(artifact_dir/f'portal-{width}.png'))
+            if width==390: page.screenshot(path=str(artifact_dir/'portal-390-full.png'),full_page=True)
+        if width<=1060:
+            page.locator('.stp-nav-toggle').click(); assert nav.is_visible()
+            urls={name:nav.get_by_role('link',name=name,exact=True).get_attribute('href') for name in names}
+        nav.get_by_role('link',name='Stadtratsarbeit',exact=True).click()
+        page.wait_for_load_state('networkidle')
+        assert page.locator('.stp-editorial-index').count()==1
+        assert page.locator('.stp-year-balance').count()==1
+        if width in (1440,390): page.screenshot(path=str(artifact_dir/f'stadtratsarbeit-{width}.png'))
+        page.locator('#stp-content-query').fill('Flughafen')
+        page.locator('.stp-content-search-row button').click()
+        page.wait_for_load_state('networkidle')
+        assert page.locator('.stp-search-results .stp-editorial-entry').count()==1
+        assert 'Kernnachtruhe' in page.locator('.stp-search-results').inner_text()
+        page.locator('.stp-search-results').get_by_role('link',name='Suche zurücksetzen').click()
+        page.wait_for_load_state('networkidle')
+        assert page.locator('.stp-search-results').count()==0
+
+        urls['Anträge']=page.locator('.stp-editorial-index a').filter(has_text='Anträge & Anfragen').get_attribute('href')
+        urls['Termine']=page.locator('.stp-editorial-index a').filter(has_text='Öffentlicher Kalender').get_attribute('href')
+        page.locator('.stp-editorial-index a').filter(has_text='Anträge & Anfragen').click()
+        page.wait_for_load_state('networkidle')
+        assert page.url==urls['Anträge'] and page.url!=url
+        assert page.locator('body.stp-portal-section-page').count()==1
+        assert page.locator('main h1').count()==1
+        if width<=1060: assert not page.locator('#stp-primary-nav').is_visible()
+        assert page.locator('.stp-motion').count()==6
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'Archive overflow {width}'
+        page.locator('.stp-motion-topic').select_option('bildung')
+        assert page.locator('.stp-motion:visible').count()==2
+        page.locator('.stp-motion-topic').select_option('alle')
+        page.locator('.stp-motion-topic').select_option('bildung')
+        page.locator('.stp-filter-reset').click()
+        assert page.locator('.stp-motion:visible').count()==6
+
+        page.locator('.stp-motion-search').fill('Flughafen')
+        assert page.locator('.stp-motion:visible').count()==1
+        page.locator('[data-stp-filter="offen"]').click()
+        assert page.locator('.stp-motion:visible').count()==1
+        page.locator('.stp-motion-year').select_option('2026')
+        assert page.locator('.stp-motion:visible').count()==1
+        page.locator('.stp-motion-search').fill('KeineTreffer00000')
+        assert page.locator('.stp-filter-empty').is_visible()
+        page.locator('.stp-motion-search').fill('')
+        assert 0<page.locator('.stp-motion:visible').count()<6
+        page.locator('.stp-motion:visible summary').first.click()
+        assert page.locator('.stp-motion[open]').count()==1
+        if width in (1440,390): page.screenshot(path=str(artifact_dir/f'antraege-{width}.png'))
+        page.locator('.stp-motion[open] .stp-record-body a').filter(has_text='Einzelansicht').click()
+        assert page.locator('body.stp-portal-detail').count()==1
+        assert page.locator('.stp-single-meta .stp-status').count()==1
+        assert page.locator('.stp-back-link').get_attribute('href')==urls['Anträge']
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'Detail overflow {width}'
+        for name in ['Aktuelles','Termine','Transparenz','Über mich','Presse','Kontakt','Themen']:
+            page.goto(urls[name],wait_until='domcontentloaded')
+            assert page.locator('body.stp-portal-section-page').count()==1
+            assert page.locator('main h1').count()==1
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'{name} overflow {width}'
+            if width in (1440,390) and name in ('Transparenz','Themen','Kontakt'): page.screenshot(path=str(artifact_dir/f'{name.lower()}-{width}.png'))
+            if name=='Themen':
+                page.locator('.stp-topic-nav a').filter(has_text='Bildung & Jugend').click()
+                assert page.locator('.stp-theme-section').count()==1
+                assert page.locator('.stp-editorial-entry').count()==2
+            if name=='Transparenz':
+                assert '1.000 €' in page.locator('.stp-budget').inner_text()
+                assert 'nicht dem Verein' in page.locator('.stp-budget').inner_text()
+                assert 'Stand Monatsanspruch: Dezember 2026' in page.locator('.stp-budget').inner_text()
+            if name=='Kontakt': assert page.locator('#mitmachen').count()==1
+        page.goto(url+'#antraege',wait_until='domcontentloaded')
+        page.wait_for_url(urls['Anträge'])
+        print(f'Home, archive navigation, search/status/year/topic, detail, ten pages and legacy links: {width}px')
+        page.close()
+    browser.close()

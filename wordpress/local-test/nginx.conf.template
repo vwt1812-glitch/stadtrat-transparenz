@@ -1,0 +1,21 @@
+server {
+    listen 80;
+    server_name _;
+    server_tokens off;
+    client_max_body_size 32m;
+
+    # Nur das beim Setup ermittelte IPv4-Heimnetz. Loopback dient ausschließlich
+    # internen Funktionstests im Proxycontainer, nicht einem zusätzlichen Host-Port.
+    allow 127.0.0.1;
+    allow __LAN_CIDR__;
+    deny all;
+
+    location / {
+        proxy_pass http://wordpress:80;
+        proxy_http_version 1.1;
+        proxy_set_header Host "__LAN_IP__:__HOST_PORT__";
+        proxy_set_header X-Forwarded-Proto http;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+}
