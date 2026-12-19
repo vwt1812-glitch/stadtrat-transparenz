@@ -1,6 +1,6 @@
 # Stadtrat-Transparenz für WordPress
 
-Die WordPress-Migration basiert auf `main` (Datenstand 18.12.2026), nicht auf offenen Pull Requests. Die statische GitHub-Pages-Seite bleibt unverändert. Ein Mandatsplugin (Version 1.7.5) mit öffentlichen RSS-Feeds, keine ACF-/Elementor-/Premium-Abhängigkeit, PHP ab 7.4, WordPress ab 6.4 (für Betrieb aktuelle unterstützte Versionen verwenden).
+Die WordPress-Migration basiert auf `main` (Datenstand 18.12.2026), nicht auf offenen Pull Requests. Die statische GitHub-Pages-Seite bleibt unverändert. Ein Mandatsplugin (Version 1.7.6) mit öffentlichen RSS-Feeds, keine ACF-/Elementor-/Premium-Abhängigkeit, PHP ab 7.4, WordPress ab 6.4 (für Betrieb aktuelle unterstützte Versionen verwenden).
 
 ## Installation auf der Stadtratsseite
 
@@ -147,3 +147,10 @@ Beim Update des Plugins bleiben bestehende Blockinhalte, Texte, Medien, Anträge
 - Auf Desktop erhält das unveränderte Vereinslogo mit weißer Wortmarke einen durchgehenden dunklen Kopfbereich. Die Navigation ist separat und hat mehr Platz. Mobil bleibt die bisherige Menüführung erhalten.
 - Die Startseite zeigt das Porträt in einem kleineren, hochformatigen Ausschnitt statt einer stark vergrößerten Querformat-Kachel. Die Hauptüberschrift wird nicht automatisch getrennt.
 - Das mitgelieferte Porträt (720 × 1080 Pixel) wird auch bei bestehenden WordPress-Blöcken in Originalauflösung ausgeliefert. Redaktionelle Inhalte und separat gewählte Bilder bleiben unverändert.
+
+### Version 1.7.6 – Zweckgebundene Mandatsinformation
+
+- Arbeitsbudget als zweckgebundene Mittel für Lukas Küffners Stadtratstätigkeit im Rahmen der internen Ausschussgemeinschaft beschrieben. Kein Vereinsname in der Standard-Budgetübersicht; Beträge, Auszahlungen und Belege unverändert.
+- Eigenständige Identität ohne Vereinslogo im Kopf und Fuß; Vereinszugehörigkeit nur als sachliche Profil-/Impressumsinformation. Unveränderte Standardabsätze der aktiven Seiten werden bei Update aktualisiert; individuelle Bearbeitungen bleiben bestehen. Die bisherigen gemischten Social-Media-Standardlinks werden entfernt, bis getrennte Mandatskanäle feststehen.
+- Kalender: bekannte kommunale Sitzungstypen, weitere Termine erst nach Einzelprüfung unter Stadtrat → Kalenderfreigabe (Administrator). Private und intern markierte Termine werden nicht freigegeben. Der Quellkalender wird nicht gelöscht.
+- [LIVEGANG.md](LIVEGANG.md) enthält konkrete Empfehlungen und Quellen zur Finanzierung von Hosting und Mitarbeiterzeit sowie eine Vorlage für die schriftliche Klärung mit den Zentralen Diensten. Das Update stellt keine verbindliche Kostenzusage dar.

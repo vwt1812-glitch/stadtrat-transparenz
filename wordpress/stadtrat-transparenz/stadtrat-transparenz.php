@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Stadtrat-Transparenz
  * Description: Transparenzplattform für kommunale Mandate: Anträge, Ausschüsse, Termine, Budget, Berichte und öffentliche RSS-Feeds.
- * Version: 1.7.5
+ * Version: 1.7.6
  * Requires at least: 6.4
  * Requires PHP: 7.4
  * Author: Lukas Küffner
@@ -11,7 +11,7 @@
 defined('ABSPATH') || exit;
 define('STP_DIR', plugin_dir_path(__FILE__));
 define('STP_URL', plugin_dir_url(__FILE__));
-define('STP_VERSION', '1.7.5');
+define('STP_VERSION', '1.7.6');
 require_once STP_DIR . 'includes/model.php';
 require_once STP_DIR . 'includes/admin.php';
 require_once STP_DIR . 'includes/import.php';
@@ -29,6 +29,7 @@ add_action('init', 'stp_register_feeds');
 add_action('admin_init', 'stp_maybe_update_feed_rewrites');
 add_action('admin_init', 'stp_launch_maybe_migrate_address');
 add_action('admin_init', 'stp_launch_maybe_migrate_job');
+add_action('admin_init', 'stp_maybe_migrate_mandate_identity');
 add_action('wp_head', 'stp_feed_discovery');
 add_action('admin_menu', 'stp_admin_menu');
 add_action('add_meta_boxes', 'stp_metaboxes');
@@ -37,6 +38,7 @@ add_action('admin_post_stp_setup', 'stp_setup_action');
 add_action('admin_post_stp_sync', 'stp_sync_action');
 add_action('admin_post_stp_pages', 'stp_pages_action');
 add_action('admin_post_stp_budget', 'stp_budget_action');
+add_action('admin_post_stp_calendar_review', 'stp_calendar_review_action');
 add_action('admin_post_stp_launch', 'stp_launch_admin_action');
 add_action('template_redirect', 'stp_launch_privacy_defaults');
 add_action('transition_post_status', 'stp_launch_privacy_published', 10, 3);

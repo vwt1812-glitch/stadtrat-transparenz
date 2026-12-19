@@ -20,11 +20,11 @@ with sync_playwright() as pw:
         assert portrait.evaluate('img => img.complete && img.naturalWidth >= 720')
         assert portrait.evaluate('img => !/-[0-9]+x[0-9]+\\.webp/.test(img.currentSrc)'), 'Portrait must not use a historical thumbnail'
         assert page.locator('.stp-hero h1').evaluate("e => getComputedStyle(e).hyphens === 'none'")
+        assert page.locator('.stp-header-logo, .stp-footer-logo').count()==0
+        assert 'Meine Arbeit im Nürnberger Stadtrat' in page.locator('main h1').inner_text()
+        assert 'Parteitag PdH' not in page.locator('main').inner_text()
         if width>1060:
-            logo=page.locator('.stp-header-logo')
-            assert logo.is_visible() and logo.bounding_box()['width']>=200
-            assert logo.evaluate("e => getComputedStyle(e).backgroundColor === 'rgba(0, 0, 0, 0)'")
-            assert page.locator('#stp-primary-nav').bounding_box()['y'] >= logo.bounding_box()['y']+logo.bounding_box()['height']
+            assert page.locator('#stp-primary-nav').is_visible()
             bounds=page.locator('.stp-hero .stp-profile figure').bounding_box()
             assert bounds['height'] > bounds['width'], 'Desktop portrait should be vertical'
         assert page.locator('.stp-hero .stp-profile figure').bounding_box()['width'] > (110 if width<=600 else 250)
@@ -124,7 +124,11 @@ with sync_playwright() as pw:
             if name=='Transparenz':
                 assert '1.000 €' in page.locator('.stp-budget').inner_text()
                 assert 'nicht dem Verein' in page.locator('.stp-budget').inner_text()
+                assert 'PIRATEN & Humanisten' not in page.locator('.stp-budget').inner_text()
                 assert 'Stand Monatsanspruch: Dezember 2026' in page.locator('.stp-budget').inner_text()
+            if name=='Termine':
+                assert 'Parteitag PdH' not in page.locator('main').inner_text()
+                assert 'Energy Konzert' not in page.locator('main').inner_text()
             if name=='Kontakt': assert page.locator('#mitmachen').count()==1
         page.goto(url+'#antraege',wait_until='domcontentloaded')
         page.wait_for_url(urls['Anträge'])

@@ -196,11 +196,11 @@ function stp_image_seed() {
 function stp_home_blocks() {
     $id = stp_image_seed();
     $portrait = $id ? '<!-- wp:image '.wp_json_encode(['id'=>$id,'sizeSlug'=>'full','linkDestination'=>'none']).' --><figure class="wp-block-image size-full"><img src="'.esc_url(wp_get_attachment_image_url($id,'full') ?: wp_get_attachment_url($id)).'" alt="Lukas Küffner" class="wp-image-'.(int)$id.'"/></figure><!-- /wp:image -->' : '';
-    $profile = stp_group($portrait.stp_heading('Lukas Küffner',2).stp_paragraph('Stadtrat seit Mai 2026 · PIRATEN & Humanisten').
+    $profile = stp_group($portrait.stp_heading('Lukas Küffner',2).stp_paragraph('Stadtrat seit Mai 2026 · Wahlvorschlag: PIRATEN & Humanisten e.V.').
         stp_paragraph('Ich setze mich für digitale Transparenz, Bürgerrechte, Mitbestimmung, Open Source und eine soziale, ökologische Stadtpolitik ein.').
-        '<!-- wp:paragraph --><p><a href="mailto:lukas.kueffner@stadt.nuernberg.de">E-Mail</a> · <a href="tel:+4915678363792">01567 8363792</a> · <a href="https://piraten-partei.social/@vwt1812" rel="me">Mastodon</a> · <a href="https://x.com/vwt1812">X</a> · <a href="https://instagram.com/vwt1812">Instagram</a> · <a href="https://bsky.app/profile/vwt1812.bsky.social">Bluesky</a></p><!-- /wp:paragraph -->', '', 'stp-profile');
-    $content = stp_group(stp_group(stp_heading('Transparenz schaffen. Vertrauen stärken.',1).
-        stp_paragraph('Meine Stadtratsarbeit für ein Nürnberg, das offen, gerecht, freiheitlich und zukunftsfähig ist.').
+        stp_mandate_contact_links(), '', 'stp-profile');
+    $content = stp_group(stp_group(stp_heading('Meine Arbeit im Nürnberger Stadtrat',1).
+        stp_paragraph('Hier informiere ich über meine Anträge, Ausschussarbeit, öffentliche Termine und die Verwendung meines Mandatsbudgets.').
         '<!-- wp:paragraph --><p><a href="#termine">Nächste Termine</a> · <a href="#mitmachen">Kontakt &amp; Sprechstunde</a></p><!-- /wp:paragraph -->','', 'stp-intro').$profile,'start','stp-hero');
     $content .= stp_group(stp_heading('Auf einen Blick').stp_shortcode_block('stadtrat_ueberblick'), '', 'stp-section');
     $topics = [
@@ -213,15 +213,15 @@ function stp_home_blocks() {
     ];
     $cards = '';
     foreach ($topics as [$title,$text]) $cards .= stp_group(stp_heading($title,3).stp_paragraph($text),'','stp-topic');
-    $content .= stp_group(stp_heading('Meine politischen Schwerpunkte').stp_paragraph('Aus dem Programm von PIRATEN & Humanisten: Transparenz, Bildung, Beteiligung, Mobilität, soziale Stadt, Bürgerrechte und Open Source.').stp_group($cards,'','stp-grid'),'arbeit','stp-section');
+    $content .= stp_group(stp_heading('Meine politischen Schwerpunkte').stp_paragraph('Schwerpunkte meiner Arbeit im Nürnberger Stadtrat: Transparenz, Bildung, Beteiligung, Mobilität, soziale Stadt, Bürgerrechte und Open Source.').stp_group($cards,'','stp-grid'),'arbeit','stp-section');
     $content .= stp_group(stp_heading('Ausschüsse: Wo ich direkt mitarbeite').stp_paragraph('Meine Sitze in den Ausschüssen erhalte ich über die politbande.').stp_shortcode_block('stadtrat_ausschuesse').
         stp_heading('Bunte AG: interne Ausschussgemeinschaft',3).
-        stp_paragraph('Mit nur einem Sitz im Stadtrat hätten PIRATEN & Humanisten allein keinen Platz in den Ausschüssen. Deshalb arbeiten wir mit politbande, Tierschutzpartei und Linke Liste zusammen: fünf Stadträt:innen mit einem gemeinsamen Büro und einem gemeinsamen Budget.').
+        stp_paragraph('Als Einzelstadtrat arbeite ich mit Mitgliedern von politbande, Tierschutzpartei und Linke Liste in der internen Ausschussgemeinschaft zusammen. Fünf Stadtratsmitglieder nutzen gemeinsam ein Büro und erhalten zweckgebundene Mittel für ihre Stadtratsarbeit.').
         stp_paragraph('Die Stadt führt die Bunte AG nicht als reguläre, sondern als interne Ausschussgemeinschaft innerhalb der Verwaltung. Die Ausschusssitze selbst laufen über die politbande.'),'ausschuesse','stp-section');
     $content .= stp_group(stp_heading('Anträge und Anfragen').stp_paragraph('Jeder Antrag und jede Anfrage – mit dem, was daraus geworden ist. Auch dann, wenn es nicht geklappt hat.').
         '<!-- wp:paragraph --><p>Quelle: <a href="https://online-service2.nuernberg.de/buergerinfo/ag0040.asp">Ratsinformationssystem der Stadt Nürnberg</a>.</p><!-- /wp:paragraph -->'.stp_shortcode_block('stadtrat_antraege'),'antraege','stp-section');
     $content .= stp_group(stp_heading('Berichte & Aktuelles').stp_shortcode_block('stadtrat_berichte'),'berichte','stp-section');
-    $content .= stp_group(stp_heading('Mein Stadtratsalltag – sichtbar statt versteckt.').stp_paragraph('Sitzungen, Ausschüsse, Vorbereitungen und Gespräche. Nicht jeder Termin ist öffentlich – der Kalender zeigt vor allem, woran ich arbeite.').stp_shortcode_block('stadtrat_termine'),'termine','stp-section');
+    $content .= stp_group(stp_heading('Öffentliche Termine meiner Stadtratsarbeit').stp_paragraph('Hier stehen öffentliche Sitzungen und geprüfte Termine mit Bezug zu meiner Stadtratsarbeit. Private und vereinsbezogene Termine gehören nicht in diesen Kalender.').stp_shortcode_block('stadtrat_termine'),'termine','stp-section');
     $content .= stp_group(stp_heading('Geld & Budget').stp_paragraph('Zwei Töpfe, sauber getrennt: Die Aufwandsentschädigung ist mein persönliches Einkommen als Stadtrat. Das Arbeitsbudget ist für meine Stadtratsarbeit bestimmt.').stp_shortcode_block('stadtrat_budget'),'transparenz','stp-section');
     $content .= stp_group(stp_heading('Nürnberg soll sehen, was entschieden wird.').stp_paragraph('Eine Frage, eine Idee oder ein Thema, das in den Stadtrat gehört? Schreib mir oder ruf an.').stp_shortcode_block('stadtrat_sprechstunde').
         '<!-- wp:paragraph --><p><a href="mailto:lukas.kueffner@stadt.nuernberg.de">Thema einbringen</a> · <a href="tel:+4915678363792">01567 8363792</a></p><!-- /wp:paragraph -->','mitmachen','stp-section');
@@ -231,4 +231,37 @@ function stp_legal_blocks() {
     return stp_heading('Impressum').stp_paragraph('Lukas Küffner · PIRATEN & Humanisten e.V. · Rathausplatz 2 · 90403 Nürnberg').
         '<!-- wp:paragraph --><p><a href="mailto:Lukas.kueffner@piraten-und-humanisten.de">Lukas.kueffner@piraten-und-humanisten.de</a> · <a href="tel:+4915678363792">01567 8363792</a></p><!-- /wp:paragraph -->'.
         stp_heading('Hinweis',3).stp_paragraph('Dies ist die persönliche Website von Lukas Küffner als ehrenamtliches Mitglied des Nürnberger Stadtrats. Es handelt sich nicht um ein Angebot der Stadt Nürnberg.');
+}
+
+function stp_mandate_contact_links() { return '<!-- wp:paragraph --><p><a href="mailto:lukas.kueffner@stadt.nuernberg.de">E-Mail</a> · <a href="tel:+4915678363792">01567 8363792</a></p><!-- /wp:paragraph -->'; }
+// Replace only unchanged, known seed blocks, never whole pages. Gutenberg edits
+// and the archived pre-migration page remain untouched.
+function stp_migrate_mandate_identity() {
+    if (get_option('stp_mandate_identity_176')) return true;
+    $map=stp_page_map();
+    $ids=$map?[$map['home']??0,$map['profil']??0,$map['termine']??0,$map['transparenz']??0]:[(int)get_option('stp_portal_page')];
+    $changes=[
+        '>Mit nur einem Sitz im Stadtrat hätten PIRATEN &amp; Humanisten allein keinen Platz in den Ausschüssen. Deshalb arbeiten wir mit politbande, Tierschutzpartei und Linke Liste zusammen: fünf Stadträt:innen mit einem gemeinsamen Büro und einem gemeinsamen Budget.</p>'=> '>Als Einzelstadtrat arbeite ich mit Mitgliedern von politbande, Tierschutzpartei und Linke Liste in der internen Ausschussgemeinschaft zusammen. Fünf Stadtratsmitglieder nutzen gemeinsam ein Büro und erhalten zweckgebundene Mittel für ihre Stadtratsarbeit.</p>',
+        '>Transparenz schaffen. Vertrauen stärken.</h1>'=>'>Meine Arbeit im Nürnberger Stadtrat</h1>',
+        '>Meine Stadtratsarbeit für ein Nürnberg, das offen, gerecht, freiheitlich und zukunftsfähig ist.</p>'=>'>Hier informiere ich über meine Anträge, Ausschussarbeit, öffentliche Termine und die Verwendung meines Mandatsbudgets.</p>',
+        '>Stadtrat seit Mai 2026 · PIRATEN &amp; Humanisten</p>'=>'>Stadtrat seit Mai 2026 · Wahlvorschlag: PIRATEN &amp; Humanisten e.V.</p>',
+        '>Aus dem Programm von PIRATEN &amp; Humanisten: Transparenz, Bildung, Beteiligung, Mobilität, soziale Stadt, Bürgerrechte und Open Source.</p>'=>'>Schwerpunkte meiner Arbeit im Nürnberger Stadtrat: Transparenz, Bildung, Beteiligung, Mobilität, soziale Stadt, Bürgerrechte und Open Source.</p>',
+        '>Mein Stadtratsalltag – sichtbar statt versteckt.</h1>'=>'>Öffentliche Termine meiner Stadtratsarbeit</h1>',
+        '>Mein Stadtratsalltag – sichtbar statt versteckt.</h2>'=>'>Öffentliche Termine meiner Stadtratsarbeit</h2>',
+        '>Sitzungen, Ausschüsse, Vorbereitungen und Gespräche. Nicht jeder Termin ist öffentlich – der Kalender zeigt vor allem, woran ich arbeite.</p>'=>'>Hier stehen öffentliche Sitzungen und geprüfte Termine mit Bezug zu meiner Stadtratsarbeit. Private und vereinsbezogene Termine gehören nicht in diesen Kalender.</p>',
+        '<!-- wp:paragraph --><p><a href="mailto:lukas.kueffner@stadt.nuernberg.de">E-Mail</a> · <a href="tel:+4915678363792">01567 8363792</a> · <a href="https://piraten-partei.social/@vwt1812" rel="me">Mastodon</a> · <a href="https://x.com/vwt1812">X</a> · <a href="https://instagram.com/vwt1812">Instagram</a> · <a href="https://bsky.app/profile/vwt1812.bsky.social">Bluesky</a></p><!-- /wp:paragraph -->'=>stp_mandate_contact_links(),
+    ];
+    foreach (array_unique(array_filter($ids)) as $id) {
+        if (get_post_type($id)!=='page' || !in_array(get_post_status($id),['draft','publish'],true) || get_post_field('post_password',$id) || get_page_template_slug($id)!=='stp-portal.php') continue;
+        $old=get_post_field('post_content',$id);
+        $new=strtr($old,$changes);
+        if ($new===$old) continue;
+        $result=wp_update_post(wp_slash(['ID'=>$id,'post_content'=>$new]),true);
+        if (is_wp_error($result) || !$result) return is_wp_error($result)?$result:new WP_Error('stp_identity_update','Mandatsbeschreibung konnte nicht aktualisiert werden.');
+    }
+    if ($ids && array_filter($ids)) update_option('stp_mandate_identity_176',true,false);
+    return true;
+}
+function stp_maybe_migrate_mandate_identity() {
+    if (current_user_can('manage_options')) stp_migrate_mandate_identity();
 }

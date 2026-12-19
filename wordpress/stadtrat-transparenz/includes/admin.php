@@ -4,6 +4,7 @@ defined('ABSPATH') || exit;
 function stp_admin_menu() {
     add_menu_page('Stadtrat-Transparenz', 'Stadtrat', 'edit_posts', 'stp-dashboard', 'stp_dashboard', 'dashicons-building', 25);
     add_submenu_page('stp-dashboard', 'Übersicht', 'Übersicht', 'edit_posts', 'stp-dashboard', 'stp_dashboard');
+    add_submenu_page('stp-dashboard', 'Kalenderfreigabe', 'Kalenderfreigabe', 'manage_options', 'stp-calendar-review', 'stp_calendar_review_screen');
     add_submenu_page('stp-dashboard', 'Budget-Stammdaten', 'Budget-Stammdaten', 'edit_others_posts', 'stp-budget', 'stp_budget_screen');
 }
 function stp_admin_notice() {
@@ -76,6 +77,7 @@ function stp_dashboard() {
     <?php if (current_user_can('manage_options')): ?>
     <h2>Livegang: Impressum, Datenschutz und Stellenausschreibung</h2>
     <p>Die Seiten sind im Blockeditor pflegbar. Vor einer öffentlichen Veröffentlichung die Angaben zum tatsächlichen Hosting, Tunnel, Log-Löschfristen, Auftragsverarbeitung und Datenschutz prüfen. Keine echten Bewerbungsdaten in WordPress hochladen.</p>
+    <p><strong>Mandatsfinanzierung:</strong> Website, Hosting, Mitarbeiterzeit und Inhalte strikt von Vereins- und Privatangelegenheiten trennen. Sachliche kommunale Mandatsinformation veröffentlichen; keine Werbung, Vereinsorganisation oder Wahlkampfinhalte. Für Hosting und Personalkosten die Zweckbindung und Abrechnung vorab mit den Zentralen Diensten klären.</p>
     <?php $launch=stp_launch_page_map(); if ($launch): ?>
         <ul><?php foreach (stp_launch_specs() as $key=>[$title,$slug]): $id=$launch[$key]??0; if (!$id || !current_user_can('edit_post',$id)) continue; ?>
             <li><a href="<?php echo esc_url(get_edit_post_link($id)); ?>"><?php echo esc_html($title); ?> bearbeiten</a> · <?php echo esc_html(get_post_status_object(get_post_status($id))->label??'–'); ?>
@@ -176,7 +178,7 @@ function stp_budget_screen() {
     $b = stp_budget();
     ?>
     <div class="wrap"><h1>Budget-Stammdaten</h1><?php stp_admin_notice(); ?>
-    <p>Nur öffentliche, geprüfte Angaben zum Mandatsbudget des Stadtrats eintragen, nicht zum Vereinsbudget. Den Stand des monatlichen Anspruchs und den Stand der Auszahlungen getrennt pflegen. Einzelne Ausgaben erfasst ihr separat unter Stadtrat → Budget-Ausgaben mit Datum, Betrag und optionaler Kategorie. Die Summe und Jahres-/Kategorieübersicht werden automatisch berechnet.</p>
+    <p>Nur öffentliche, geprüfte Angaben zum zweckgebundenen Arbeitsbudget von Lukas Küffner als Stadtrat eintragen, nicht zum Vereinsbudget. Den Stand des monatlichen Anspruchs und den Stand der Auszahlungen getrennt pflegen. Einzelne Ausgaben erfasst ihr separat unter Stadtrat → Budget-Ausgaben mit Datum, Betrag und optionaler Kategorie. Die Summe und Jahres-/Kategorieübersicht werden automatisch berechnet.</p>
     <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
     <?php wp_nonce_field('stp_budget'); ?><input type="hidden" name="action" value="stp_budget">
     <table class="form-table"><tbody>
@@ -229,4 +231,40 @@ function stp_pages_action() {
         default: $result=new WP_Error('stp_mode','Unbekannte Aktion.');
     }
     wp_safe_redirect(add_query_arg('stp_done',is_wp_error($result)?$result->get_error_message():$result,admin_url('admin.php?page=stp-dashboard'))); exit;
+}
+
+function stp_calendar_review_screen() {
+    if (!current_user_can('manage_options')) wp_die('Keine Berechtigung.', '', ['response'=>403]);
+    $approved=(array)get_option('stp_mandate_approved_events',[]);
+    $events=array_filter(stp_events(null,false),function($event) {
+        return !stp_council_event($event) && ($event['title']??'')!=='Interner Termin';
+    });
+    echo '<div class="wrap"><h1>Mandatskalender: Termine prüfen</h1>';
+    stp_admin_notice();
+    echo '<p>Bekannte Stadtrats- und Ausschusssitzungen erscheinen automatisch. Alle anderen importierten Termine bleiben verborgen, bis sie einzeln geprüft werden. Nur öffentliche, eindeutig mandatsbezogene Termine freigeben, keine Privat-, Vereins-, Partei- oder Wahlkampftermine. Geänderte Termine müssen erneut geprüft werden.</p>';
+    if (!$events) { echo '<p>Keine weiteren anstehenden Termine zur Prüfung.</p></div>'; return; }
+    echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'">';
+    wp_nonce_field('stp_calendar_review');
+    echo '<input type="hidden" name="action" value="stp_calendar_review"><table class="widefat striped"><thead><tr><th>Öffentlich anzeigen</th><th>Termin</th><th>Datum</th></tr></thead><tbody>';
+    foreach ($events as $event) {
+        $key=stp_event_review_key($event);
+        echo '<tr><td><input type="checkbox" name="approved[]" value="'.esc_attr($key).'" aria-label="'.esc_attr('Öffentlich anzeigen: '.$event['title']).'" '.checked(in_array($key,$approved,true),true,false).'></td><td>'.esc_html($event['title']).'</td><td>'.esc_html(stp_event_label($event)).'</td></tr>';
+    }
+    echo '</tbody></table>';
+    submit_button('Freigaben speichern');
+    echo '</form></div>';
+}
+function stp_calendar_review_action() {
+    if (!current_user_can('manage_options')) wp_die('Keine Berechtigung.', '', ['response'=>403]);
+    check_admin_referer('stp_calendar_review');
+    $requested=isset($_POST['approved']) && is_array($_POST['approved'])?wp_unslash($_POST['approved']):[];
+    $allowed=[];
+    foreach (stp_events(null,false) as $event) {
+        if (stp_council_event($event) || ($event['title']??'')==='Interner Termin') continue;
+        $key=stp_event_review_key($event);
+        if (in_array($key,$requested,true)) $allowed[]=$key;
+    }
+    update_option('stp_mandate_approved_events',array_values(array_unique($allowed)),false);
+    wp_safe_redirect(add_query_arg('stp_done','Kalenderfreigaben gespeichert.',admin_url('admin.php?page=stp-calendar-review')));
+    exit;
 }

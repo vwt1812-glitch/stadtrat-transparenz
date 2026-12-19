@@ -17,11 +17,25 @@ function stp_berlin() { return new DateTimeZone('Europe/Berlin'); }
 function stp_event_time($value) {
     try { return new DateTimeImmutable($value, stp_berlin()); } catch (Exception $e) { return null; }
 }
-function stp_events($now = null) {
+// Titles of known municipal bodies in the imported calendar. Other events
+// are public only after the mandate administrator reviews the particular entry.
+function stp_council_event($event) {
+    return preg_match('~^(?:Sitzung des Stadtrates(?: \(Etat\)| \(festliche Sondersitzung\))?|Sitzung des (?:Bau- und Vergabeausschusses|Bildungsausschusses|Schulausschusses|Personal- und Organisationsausschusses|Werkausschusses Frankenstadion Nürnberg \(FSN\)|Werkausschusses Stadtentwässerung und Umweltanalytik Nürnberg \(SUN\))|Sitzung der Sportkommission|gemeinsame Sitzung des (?:Bildungsausschusses und des Jugendhilfeausschusses|Jugendhilfeausschusses und des Bildungsausschusses))$~iuD', $event['title']??'')===1;
+}
+function stp_event_review_key($event) {
+    return hash('sha256',wp_json_encode([$event['title']??'', $event['location']??'', $event['start']??'', $event['end']??'', $event['allDay']??false]));
+}
+function stp_event_is_public($event, $approved) {
+    if (($event['title']??'')==='Interner Termin') return false;
+    return stp_council_event($event) || in_array(stp_event_review_key($event),$approved,true);
+}
+function stp_events($now = null, $public_only = true) {
     $data = get_option('stp_calendar', []);
     $now = $now ?? time();
     $events = [];
+    $approved=(array)get_option('stp_mandate_approved_events',[]);
     foreach ($data['events'] ?? [] as $event) {
+        if ($public_only && !stp_event_is_public($event,$approved)) continue;
         $start = stp_event_time($event['start']);
         $end = empty($event['end']) ? ($event['allDay'] && $start ? $start->modify('+1 day') : $start) : stp_event_time($event['end']);
         if (!$start || !$end || $end->getTimestamp() <= $now) continue;
@@ -168,7 +182,7 @@ function stp_render_antraege() {
 function stp_render_budget() {
     $b = stp_budget(); $spent = stp_spent();
     $out = '<div class="stp-metrics"><article><small>Aufwandsentschädigung · monatlich</small><strong>'.esc_html(stp_euro($b['entschaedigung'])).'</strong><p>Persönliches Einkommen als Stadtrat.</p></article>'.
-        '<article><small>Mandatsbezogenes Arbeitsbudget · monatlich</small><strong>'.esc_html(stp_euro($b['anspruch'])).'</strong><p>Der Anspruch steht mir als Stadtrat für PIRATEN &amp; Humanisten e.V. zu, nicht dem Verein. Das Budget ist für meine Stadtratsarbeit bestimmt.</p>'.($b['anspruch_stand']?'<small>Stand Monatsanspruch: '.esc_html($b['anspruch_stand']).'</small>':'').'</article></div>'.
+        '<article><small>Mandatsbezogenes Arbeitsbudget · monatlich</small><strong>'.esc_html(stp_euro($b['anspruch'])).'</strong><p>Dieses zweckgebundene Arbeitsbudget steht mir für meine Tätigkeit als Stadtrat im Rahmen der internen Ausschussgemeinschaft zur Verfügung. Es ist kein persönliches Einkommen und steht nicht dem Verein zu.</p>'.($b['anspruch_stand']?'<small>Stand Monatsanspruch: '.esc_html($b['anspruch_stand']).'</small>':'').'</article></div>'.
         '<div class="stp-budget-card"><small>Stand Auszahlungsangaben · '.esc_html($b['stand'] ?: 'Noch nicht angegeben').'</small>'.
         '<h3>Erfasste Ausgaben: '.esc_html(stp_euro($spent)).'</h3>'.
         ($b['ausgezahlt'] > 0 ? '<div class="stp-budget-progress"><progress max="'.esc_attr($b['ausgezahlt']).'" value="'.esc_attr(min($spent,$b['ausgezahlt'])).'" aria-label="Ausgaben bezogen auf ausgezahltes Arbeitsbudget"></progress><small>'.esc_html(stp_euro($spent).' ausgegeben · '.stp_euro($b['ausgezahlt']).' ausgezahlt').'</small></div>' : '').

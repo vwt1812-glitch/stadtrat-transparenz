@@ -667,3 +667,28 @@ body.stp-portal-page {--stp-header-height:80px;}
     .stp-portal-page .stp-hero .stp-profile > figure img {object-position:50% 35%;}
     .stp-portal-page .stp-hero .stp-profile > p:last-child {align-self:start;}
 }
+
+
+/* 1.7.6: an independent mandate identity, not a party/association masthead. */
+.stp-portal-page .stp-hero .stp-profile p:first-of-type {color:var(--stp-secondary);font-weight:550;}
+@media(min-width:1061px) {
+    body.stp-portal-page {--stp-header-height:113px;}
+    .stp-portal-page .stp-header {background:#fff;}
+    .stp-portal-page .stp-header-top {grid-template-columns:1fr;grid-template-rows:64px 48px;}
+    .stp-portal-page .stp-brand {color:var(--stp-ink);}
+    .stp-portal-page .stp-brand-role {color:var(--stp-secondary);}
+    .stp-portal-page #stp-primary-nav {border-top:1px solid var(--stp-line);}
+}
+@media(min-width:1200px) {
+    body.stp-portal-page {--stp-header-height:81px;}
+    .stp-portal-page .stp-header-top {
+        grid-template-columns:auto minmax(0,1fr);grid-template-rows:80px;
+        min-height:80px;column-gap:clamp(1.5rem,3vw,2.7rem);
+    }
+    .stp-portal-page #stp-primary-nav {
+        grid-column:2;grid-row:1;border-top:0;
+        gap:clamp(.65rem,1.3vw,1.2rem);justify-content:flex-end;
+    }
+    .stp-portal-page #stp-primary-nav a {font-size:.84rem;}
+    .stp-portal-page #stp-primary-nav a.stp-nav-contact {margin-left:0;}
+}

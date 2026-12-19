@@ -32,7 +32,6 @@ $current=$key ?: (is_singular('stp_antrag')?'antraege':(is_singular('stp_bericht
             <span class="stp-brand-name">Lukas Küffner<span class="stp-brand-dot" aria-hidden="true">.</span></span>
             <span class="stp-brand-role">Stadtrat Nürnberg</span>
         </a>
-        <img class="stp-header-logo" src="<?php echo esc_url(STP_URL.'assets/logo.png'); ?>" alt="PIRATEN &amp; Humanisten" width="1323" height="341">
         <button class="stp-nav-toggle" type="button" aria-expanded="false" aria-controls="stp-primary-nav" hidden>Menü <span aria-hidden="true">☰</span></button>
         <nav id="stp-primary-nav" aria-label="Hauptnavigation">
             <?php foreach ($nav_links as $anchor=>$label):
@@ -104,7 +103,6 @@ $current=$key ?: (is_singular('stp_antrag')?'antraege':(is_singular('stp_bericht
 <footer class="stp-footer">
     <div class="stp-shell stp-footer-inner">
         <div><strong>Lukas Küffner</strong><span>Persönliche Mandatswebsite · Stadtrat Nürnberg</span></div>
-        <img class="stp-footer-logo" src="<?php echo esc_url(STP_URL.'assets/logo.png'); ?>" alt="PIRATEN &amp; Humanisten" width="1323" height="341">
         <nav aria-label="Rechtliches">
             <?php if ($legal=stp_launch_imprint_url()): ?><a href="<?php echo esc_url($legal); ?>">Impressum</a><?php endif; ?>
             <?php if ($privacy=stp_launch_privacy_url()): ?><a href="<?php echo esc_url($privacy); ?>">Datenschutz</a><?php endif; ?>

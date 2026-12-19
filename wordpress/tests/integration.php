@@ -79,6 +79,14 @@ $_GET['jahr']='2026';
 stp_test(strpos(stp_render_arbeit(),'Arbeitsbilanz')!==false && strpos(stp_render_arbeit(),'6</strong><span>Anträge &amp; Anfragen')!==false,'Arbeitsbilanz zeigt die sechs tatsächlich erfassten Anträge');
 unset($_GET['jahr']);
 
+$identity_snapshot=get_post_field('post_content',$map['home']);
+$old_identity=str_replace('Meine Arbeit im Nürnberger Stadtrat','Transparenz schaffen. Vertrauen stärken.',$identity_snapshot).stp_paragraph('Redaktioneller Zusatz für den Identitätstest.');
+wp_update_post(wp_slash(['ID'=>$map['home'],'post_content'=>$old_identity]));
+delete_option('stp_mandate_identity_176');
+stp_test(!is_wp_error(stp_migrate_mandate_identity()),'Mandatsdarstellung aktualisiert');
+$updated_identity=get_post_field('post_content',$map['home']);
+stp_test(strpos($updated_identity,'Meine Arbeit im Nürnberger Stadtrat')!==false && strpos($updated_identity,'Redaktioneller Zusatz für den Identitätstest.')!==false,'Nur Standardtext aktualisiert; eigener Zusatz erhalten');
+wp_update_post(wp_slash(['ID'=>$map['home'],'post_content'=>$identity_snapshot]));
 $feed = stp_public_items()->get_data();
 stp_test($feed['schema_version']===2 && count($feed['items'])===6,'Allgemeine Schnittstelle zeigt sechs öffentliche Anträge');
 stp_test(!isset(stp_fields('stp_antrag')['teilen']) && stp_fields('stp_bericht')===[], 'Keine Vereins-Freigabe auf der Mandatsinstallation');
@@ -163,6 +171,21 @@ stp_test(!in_array('ausgabe',array_column(stp_public_items()->get_data()['items'
 stp_test(strpos(stp_rss_document('stadtratsarbeit'),'Testausgabe')===false && count(stp_test_feed('stadtratsarbeit')->channel->item)===6,'Budget und neue RIS-Entwürfe bleiben aus den RSS-Feeds ausgeschlossen');
 wp_trash_post($expense);
 stp_test(stp_spent()===0 && strpos(stp_render_budget(),'Testausgabe')===false,'Unveröffentlichte Ausgaben ausgeschlossen');
+// Calendar imported from the user's source: only known council sessions or
+// fully reviewed individual entries are public, and private entries never are.
+$calendar_snapshot=get_option('stp_calendar');
+$reviewed=['title'=>'Schulbesuch im Rathaus','location'=>'Rathaus','start'=>'2030-01-02','end'=>'2030-01-03','allDay'=>true];
+$official=array_merge($reviewed,['title'=>'Sitzung des Stadtrates']);
+$party=array_merge($reviewed,['title'=>'Parteitag PdH']);
+$private_event=array_merge($reviewed,['title'=>'Interner Termin']);
+update_option('stp_calendar',['events'=>[$official,$party,$reviewed,$private_event]]);
+update_option('stp_mandate_approved_events',[stp_event_review_key($reviewed),stp_event_review_key($private_event)]);
+$public_events=stp_events(1);
+stp_test(count($public_events)===2 && in_array('Sitzung des Stadtrates',array_column($public_events,'title'),true) && in_array('Schulbesuch im Rathaus',array_column($public_events,'title'),true),'Parteitermine und private Termine bleiben verborgen; geprüfter Termin ist öffentlich');
+$changed=array_merge($reviewed,['location'=>'Anderer Ort']);
+stp_test(!stp_event_is_public($changed,[stp_event_review_key($reviewed)]),'Bei Terminänderung wird erneute Freigabe erforderlich');
+update_option('stp_calendar',$calendar_snapshot);
+delete_option('stp_mandate_approved_events');
 $calendar = stp_calendar_data(['events'=>[['title'=>'Geheim','location'=>'nicht öffentlich','allDay'=>true,'start'=>'2027-01-01','end'=>'2027-01-02','class'=>'PRIVATE']]]);
 stp_test($calendar['events'][0]['title']==='Interner Termin' && $calendar['events'][0]['location']==='', 'Privattermin redigiert');
 foreach (['antraege','ausschuesse','termine','budget','ueberblick','berichte','sprechstunde','start','arbeit','themen','presse','kontakt'] as $shortcode) {
@@ -171,7 +194,7 @@ foreach (['antraege','ausschuesse','termine','budget','ueberblick','berichte','s
 $original_budget = get_option('stp_budget');
 stp_test(stp_budget()['anspruch']===100000 && stp_budget()['anspruch_stand']==='Dezember 2026','Neuimport: 1.000 Euro monatlicher Mandatsbudgetanspruch');
 stp_test(strpos(stp_render_ueberblick(),'1.000 €')!==false && strpos(stp_render_budget(),'1.000 €')!==false,'Startseite und Transparenz zeigen denselben aktuellen Anspruch');
-stp_test(strpos(stp_render_budget(),'nicht dem Verein')!==false && strpos(stp_render_budget(),'Stand Auszahlungsangaben · Oktober 2026')!==false,'Persönlicher Mandatsanspruch und früherer Auszahlungsstand eindeutig getrennt');
+stp_test(strpos(stp_render_budget(),'nicht dem Verein')!==false && stripos(stp_render_budget(),'PIRATEN &amp; Humanisten')===false && strpos(stp_render_budget(),'Stand Auszahlungsangaben · Oktober 2026')!==false,'Persönlicher Mandatsanspruch und früherer Auszahlungsstand eindeutig getrennt');
 // Existing installations should correct only the old rate, not financial records or custom texts.
 $legacy=$original_budget; $legacy['anspruch']=105000; unset($legacy['anspruch_stand']);
 $legacy['ausgezahlt']=123456; $legacy['text']='Eigener Redaktionstext'; $legacy['stand']='November 2026';
