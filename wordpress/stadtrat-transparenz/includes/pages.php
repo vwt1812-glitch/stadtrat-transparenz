@@ -2,7 +2,7 @@
 defined('ABSPATH') || exit;
 
 // WordPress pages, not virtual routes: redaction can use the native block editor.
-function stp_page_specs() {
+function stp_base_page_specs() {
     return [
         'home'=>['Startseite','stadtrat-start',[]],
         'antraege'=>['Anträge','antraege',['antraege']],
@@ -12,6 +12,15 @@ function stp_page_specs() {
         'profil'=>['Über mich','ueber-mich',['arbeit','mitmachen']],
     ];
 }
+function stp_editorial_page_specs() {
+    return [
+        'work'=>['Stadtratsarbeit','stadtratsarbeit',['stadtratsarbeit']],
+        'topics'=>['Themen','themen',['themen']],
+        'press'=>['Presse','presse',['presse']],
+        'contact'=>['Kontakt','kontakt',['kontakt']],
+    ];
+}
+function stp_page_specs() { return stp_base_page_specs()+stp_editorial_page_specs(); }
 function stp_page_map() {
     $map = get_option('stp_multipage_pages', []);
     return is_array($map) ? array_intersect_key(array_map('intval',$map), stp_page_specs()) : [];
@@ -29,6 +38,7 @@ function stp_public_page_url($id) {
 }
 function stp_section_url($section, $with_anchor = true) {
     $map = stp_page_map();
+    if ($section==='mitmachen' && ($contact=stp_public_page_url($map['contact']??0))) return $contact;
     $key = stp_section_page($section);
     $url = stp_public_page_url($map[$key] ?? 0);
     if ($url) return $url.($with_anchor && $section!=='start' && in_array($key,['transparenz','profil'],true)?'#'.$section:'');
@@ -89,7 +99,7 @@ function stp_migrate_portal_pages($publish = false) {
             $anchor=$block['attrs']['anchor'] ?? '';
             $key=stp_section_page($anchor);
             if ($anchor==='start') $has_hero=true;
-            if ($key && $key!=='home') {
+            if ($key && $key!=='home' && isset(stp_base_page_specs()[$key])) {
                 // Move complete blocks incl. modified prose/links to the correct page.
                 $split[$anchor][]=$block;
             } else {
@@ -99,10 +109,10 @@ function stp_migrate_portal_pages($publish = false) {
         }
         // Non-standard block structure? Preserve it and let the administrator decide.
         if (!$has_hero) return new WP_Error('stp_custom_home','Startseitenstruktur wurde stark verändert. Die bisherige Seite bleibt unverändert.');
-        foreach (stp_page_specs() as $spec) foreach ($spec[2] as $anchor) if (empty($split[$anchor]))
+        foreach (stp_base_page_specs() as $spec) foreach ($spec[2] as $anchor) if (empty($split[$anchor]))
             return new WP_Error('stp_missing_section','Abschnitt '.$anchor.' fehlt. Bitte Seitenaufteilung manuell prüfen; nichts wurde geändert.');
         $map=[];
-        foreach (stp_page_specs() as $key=>[$title,$slug,$anchors]) {
+        foreach (stp_base_page_specs() as $key=>[$title,$slug,$anchors]) {
             $blocks=$home;
             if ($key!=='home') {
                 $blocks=[];
@@ -124,8 +134,8 @@ function stp_migrate_portal_pages($publish = false) {
     } finally { delete_option('stp_import_lock'); }
 }
 function stp_publish_portal_pages() {
-    $map=stp_page_map();
-    if (count($map)!==count(stp_page_specs())) return new WP_Error('stp_missing_pages','Portalseiten fehlen.');
+    $map=array_intersect_key(stp_page_map(),stp_base_page_specs());
+    if (count($map)!==count(stp_base_page_specs())) return new WP_Error('stp_missing_pages','Portalseiten fehlen.');
     // Preflight all pages before making anything public; private/trashed/protected pages stay private.
     foreach ($map as $id) if (get_post_type($id)!=='page' || !in_array(get_post_status($id),['draft','publish'],true) || get_post_field('post_password',$id))
         return new WP_Error('stp_page_protected','Mindestens eine Portalseite wurde geschützt oder gelöscht. Bitte manuell prüfen.');

@@ -38,6 +38,22 @@ function stp_dashboard() {
         <ul><?php foreach (stp_page_specs() as $key=>$spec): $id=stp_page_map()[$key]??0; if (!$id || !current_user_can('edit_post',$id)) continue; ?>
             <li><a href="<?php echo esc_url(get_edit_post_link($id)); ?>"><?php echo esc_html($spec[0]); ?></a> · <?php echo esc_html(get_post_status_object(get_post_status($id))->label ?? '–'); ?></li>
         <?php endforeach; ?></ul>
+        <?php if (current_user_can('manage_options') && get_option('stp_multipage_published') && !get_option('stp_editorial_ready')): ?>
+        <h3>Persönliche Mandatswebsite erweitern</h3>
+        <p>Ergänzt Stadtratsarbeit, Themen, Presse und Kontakt als eigene Seiten. Bestehende Seiten und Beiträge bleiben erhalten.</p>
+        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+            <?php wp_nonce_field('stp_pages'); ?><input type="hidden" name="action" value="stp_pages"><input type="hidden" name="mode" value="editorial-create">
+            <label><input type="checkbox" name="confirm" value="1" required> Zusätzliche Seiten als Entwürfe vorbereiten.</label>
+            <?php submit_button('Seiten vorbereiten', 'secondary'); ?>
+        </form>
+        <?php if (count(array_intersect_key(stp_page_map(),stp_editorial_page_specs()))===count(stp_editorial_page_specs())): ?>
+        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+            <?php wp_nonce_field('stp_pages'); ?><input type="hidden" name="action" value="stp_pages"><input type="hidden" name="mode" value="editorial-publish">
+            <label><input type="checkbox" name="confirm" value="1" required> Entwürfe geprüft und zusätzliche Seiten veröffentlichen.</label>
+            <?php submit_button('Zusätzliche Seiten veröffentlichen', 'primary'); ?>
+        </form>
+        <?php endif; endif; ?>
+        <p>Themen und Beitragsformate im WordPress-Editor vergeben. Monatsberichte, Reden, Videos und Presse werden automatisch zugeordnet. Kontaktangaben einmal unter „Über mich“ im Abschnitt Kontakt pflegen.</p>
         <?php $previous=(int)get_option('stp_previous_portal_page'); if ($previous && current_user_can('edit_post',$previous)): ?>
             <p><a href="<?php echo esc_url(get_edit_post_link($previous)); ?>">Bisherige Startseite (unveränderte Sicherung)</a></p>
         <?php endif; ?>
@@ -188,6 +204,12 @@ function stp_pages_action() {
     check_admin_referer('stp_pages');
     if (empty($_POST['confirm'])) wp_die('Bitte Umstellung bestätigen.');
     $mode=isset($_POST['mode']) && is_string($_POST['mode']) ? sanitize_key(wp_unslash($_POST['mode'])) : '';
-    $result=$mode==='create'?stp_migrate_portal_pages(false):($mode==='publish'?stp_publish_portal_pages():new WP_Error('stp_mode','Unbekannte Aktion.'));
+    switch ($mode) {
+        case 'create': $result=stp_migrate_portal_pages(false); break;
+        case 'publish': $result=stp_publish_portal_pages(); break;
+        case 'editorial-create': $result=stp_prepare_editorial_pages(false); break;
+        case 'editorial-publish': $result=stp_prepare_editorial_pages(true); break;
+        default: $result=new WP_Error('stp_mode','Unbekannte Aktion.');
+    }
     wp_safe_redirect(add_query_arg('stp_done',is_wp_error($result)?$result->get_error_message():$result,admin_url('admin.php?page=stp-dashboard'))); exit;
 }

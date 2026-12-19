@@ -9,6 +9,9 @@ $is_multi=stp_portal_multipage();
 $home_url=stp_portal_id()?get_permalink(stp_portal_id()):home_url('/');
 if ($is_landing && !$is_multi) $home_url=get_permalink($id);
 $nav_links=$is_multi ? ['start'=>'Startseite','antraege'=>'Anträge','berichte'=>'Aktuelles','termine'=>'Termine','transparenz'=>'Transparenz','arbeit'=>'Über mich'] : ['start'=>'Übersicht','arbeit'=>'Schwerpunkte','antraege'=>'Anträge','berichte'=>'Berichte','ausschuesse'=>'Ausschüsse','termine'=>'Termine','transparenz'=>'Finanzen'];
+if ($is_multi && stp_public_page_url(stp_page_map()['work']??0)) {
+    $nav_links=['start'=>'Startseite','stadtratsarbeit'=>'Stadtratsarbeit','themen'=>'Themen','berichte'=>'Aktuelles','transparenz'=>'Transparenz','arbeit'=>'Über mich','presse'=>'Presse'];
+}
 $current=$key ?: (is_singular('stp_antrag')?'antraege':(is_singular('stp_bericht')?'berichte':''));
 ?>
 <!doctype html>
@@ -28,14 +31,14 @@ $current=$key ?: (is_singular('stp_antrag')?'antraege':(is_singular('stp_bericht
         <nav id="stp-primary-nav" aria-label="Hauptnavigation">
             <?php foreach ($nav_links as $anchor=>$label):
                 $href=$is_multi?stp_section_url($anchor,false):($is_landing?'':$home_url).'#'.$anchor;
-                $active=$is_multi && stp_section_page($anchor)===$current;
+                $active=$is_multi && (stp_section_page($anchor)===$current || ($anchor==='stadtratsarbeit' && in_array($current,['antraege','termine'],true)));
                 // Do not link a disabled/draft section from the public nav after a migration.
                 if ($is_multi && !stp_public_page_url(stp_page_map()[stp_section_page($anchor)]??0)) continue;
                 ?>
                 <a href="<?php echo esc_url($href); ?>" <?php if ($active) echo 'aria-current="page"'; ?>><?php echo esc_html($label); ?></a>
             <?php endforeach; ?>
             <?php if (!$is_multi || stp_public_page_url(stp_page_map()['profil']??0)): ?>
-            <a class="stp-nav-contact" href="<?php echo esc_url($is_multi?stp_section_url('mitmachen'):($is_landing?'':$home_url).'#mitmachen'); ?>">Kontakt</a>
+            <a class="stp-nav-contact" href="<?php echo esc_url($is_multi?stp_section_url('mitmachen'):($is_landing?'':$home_url).'#mitmachen'); ?>" <?php if ($current==='contact') echo 'aria-current="page"'; ?>>Kontakt</a>
             <?php endif; ?>
         </nav>
     </div>
@@ -48,6 +51,7 @@ $current=$key ?: (is_singular('stp_antrag')?'antraege':(is_singular('stp_bericht
                     <?php if (!stp_has_primary_heading(parse_blocks(get_post_field('post_content',get_the_ID()))) || post_password_required()): ?>
                     <header class="stp-subpage-title"><h1><?php the_title(); ?></h1></header>
                     <?php endif; ?>
+                    <?php if ($key==='profil' && !post_password_required()) echo stp_public_profile(); ?>
                     <?php the_content(); ?>
                 </div>
             <?php else: ?>
@@ -59,6 +63,7 @@ $current=$key ?: (is_singular('stp_antrag')?'antraege':(is_singular('stp_bericht
                         <?php endif; ?>
                         <h1><?php the_title(); ?></h1>
                     </header>
+                    <?php if (is_singular('stp_bericht') && !post_password_required()) echo stp_content_topics(get_the_ID()); ?>
                     <?php if (is_singular('stp_bericht') && !post_password_required() && has_post_thumbnail()): ?>
                         <figure class="stp-detail-image"><?php the_post_thumbnail('large'); ?></figure>
                     <?php endif; ?>
@@ -70,7 +75,7 @@ $current=$key ?: (is_singular('stp_antrag')?'antraege':(is_singular('stp_bericht
 </main>
 <footer class="stp-footer">
     <div class="stp-shell stp-footer-inner">
-        <div><strong>Lukas Küffner</strong><span>Transparenzplattform · Stadtrat Nürnberg</span></div>
+        <div><strong>Lukas Küffner</strong><span>Persönliche Mandatswebsite · Stadtrat Nürnberg</span></div>
         <img class="stp-footer-logo" src="<?php echo esc_url(STP_URL.'assets/logo.png'); ?>" alt="PIRATEN &amp; Humanisten" width="1323" height="341">
         <nav aria-label="Rechtliches">
             <?php $legal = (int)get_option('stp_legal_page'); if ($legal && get_post_status($legal) === 'publish' && !get_post_field('post_password',$legal)): ?>

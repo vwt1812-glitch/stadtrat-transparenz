@@ -7,7 +7,7 @@ function stp_assets() {
     wp_enqueue_script('stp-portal', STP_URL.'assets/portal.js', [], STP_VERSION, true);
 }
 function stp_register_shortcodes() {
-    foreach (['ueberblick','antraege','ausschuesse','termine','budget','sprechstunde','berichte','start'] as $name) {
+    foreach (['ueberblick','antraege','ausschuesse','termine','budget','sprechstunde','berichte','start','arbeit','themen','presse','kontakt'] as $name) {
         add_shortcode('stadtrat_'.$name, function () use ($name) {
             return '<div class="stp-widget stp-'.esc_attr($name).'">'.call_user_func('stp_render_'.$name).'</div>';
         });
@@ -108,7 +108,7 @@ function stp_motion_meta($id) {
     $result = '<p class="stp-muted">'.esc_html(implode(' · ',$details)).'</p>';
     $with = stp_meta($id,'mit');
     if ($with) $result .= '<p>Gemeinsam mit '.esc_html($with).'</p>';
-    return $result;
+    return $result.stp_content_topics($id);
 }
 function stp_motion_result($id) {
     $out = '';
@@ -138,13 +138,27 @@ function stp_render_antraege() {
     krsort($years);
     $out = '<div class="stp-archive-controls" hidden><div class="stp-search-row"><label class="stp-search-label">Anträge durchsuchen<input class="stp-motion-search" type="search" placeholder="Titel, Thema oder Aktenzeichen …" autocomplete="off"></label><label>Jahr<select class="stp-motion-year"><option value="alle">Alle Jahre</option>';
     foreach ($years as $year) $out .= '<option value="'.esc_attr($year).'">'.esc_html($year).'</option>';
-    $out .= '</select></label></div><div class="stp-filter" role="group" aria-label="Statusfilter" hidden>';
+    $topics=[];
+    foreach ($posts as $post) {
+        $assigned=get_the_terms($post->ID,'stp_thema');
+        if ($assigned && !is_wp_error($assigned)) foreach ($assigned as $term) $topics[$term->slug]=$term->name;
+    }
+    asort($topics,SORT_NATURAL|SORT_FLAG_CASE);
+    $out .= '</select></label>';
+    if ($topics) {
+        $out.='<label>Thema<select class="stp-motion-topic"><option value="alle">Alle Themen</option>';
+        foreach ($topics as $slug=>$name) $out.='<option value="'.esc_attr($slug).'">'.esc_html($name).'</option>';
+        $out.='</select></label>';
+    }
+    $out .= '</div><div class="stp-filter" role="group" aria-label="Statusfilter" hidden>';
     foreach ($groups as $key=>$label) if ($counts[$key]) $out .= '<button type="button" data-stp-filter="'.esc_attr($key).'" aria-pressed="'.($key==='alle'?'true':'false').'">'.esc_html($label).' ('.$counts[$key].')</button>';
     $out .= '</div><p class="stp-filter-count" role="status" aria-live="polite"></p></div>';
     foreach ($posts as $post) {
         $id = $post->ID;
         $status = stp_status(stp_meta($id,'status'));
-        $out .= '<details class="stp-record stp-motion" data-stp-status="'.esc_attr(stp_group_status($status)).'" data-stp-year="'.esc_attr(substr(stp_meta($id,'datum'),0,4)).'"><summary><span><small class="stp-status stp-status-'.esc_attr($status).'">'.esc_html(stp_statuses()[$status]).'</small><strong>'.esc_html($post->post_title).'</strong></span>'.
+        $terms=get_the_terms($id,'stp_thema');
+        $slugs=$terms && !is_wp_error($terms)?implode(' ',wp_list_pluck($terms,'slug')):'';
+        $out .= '<details data-stp-topics="'.esc_attr($slugs).'" class="stp-record stp-motion" data-stp-status="'.esc_attr(stp_group_status($status)).'" data-stp-year="'.esc_attr(substr(stp_meta($id,'datum'),0,4)).'"><summary><span><small class="stp-status stp-status-'.esc_attr($status).'">'.esc_html(stp_statuses()[$status]).'</small><strong>'.esc_html($post->post_title).'</strong></span>'.
             '<span class="stp-record-side">'.esc_html(implode(' · ',array_filter([stp_meta($id,'nummer'),stp_date_label(stp_meta($id,'datum'))]))).'</span></summary><div class="stp-record-body">'.
             stp_motion_meta($id).($post->post_content?wpautop(esc_html(stp_text($post))):'<p>Eine Zusammenfassung folgt.</p>').
             stp_motion_result($id).'<p><a href="'.esc_url(get_permalink($post)).'">Einzelansicht →</a></p></div></details>';
@@ -188,7 +202,7 @@ function stp_render_ueberblick() {
 function stp_render_start() {
     $items=array_slice(stp_public_content_items(),0,3);
     $events=array_slice(stp_events(),0,3);
-    $out='<div class="stp-home-grid"><section class="stp-latest" aria-labelledby="stp-latest-title"><div class="stp-home-heading"><h2 id="stp-latest-title">Aktuell aus dem Stadtrat</h2><a href="'.esc_url(stp_section_url('berichte',false)).'">Alle Berichte →</a></div>';
+    $out=stp_render_home_links().'<div class="stp-home-grid"><section class="stp-latest" aria-labelledby="stp-latest-title"><div class="stp-home-heading"><h2 id="stp-latest-title">Aktuell aus dem Stadtrat</h2><a href="'.esc_url(stp_section_url('berichte',false)).'">Alle Berichte →</a></div>';
     if (!$items) $out.='<p class="stp-empty">Noch keine Anträge oder Berichte veröffentlicht.</p>';
     foreach ($items as $item) {
         $motion=$item['type']==='antrag';
@@ -213,7 +227,7 @@ function stp_render_berichte() {
         $image = has_post_thumbnail($post) ? get_the_post_thumbnail($post,'medium_large',['loading'=>'lazy','alt'=>'']) : '';
         $out .= '<article class="stp-report'.($image?' stp-report-with-image':'').'">'.
             ($image?'<a class="stp-report-image" href="'.esc_url(get_permalink($post)).'" aria-hidden="true" tabindex="-1">'.$image.'</a>':'').
-            '<div><small><time datetime="'.esc_attr(get_the_date('c',$post)).'">'.esc_html(get_the_date('d.m.Y',$post)).'</time></small><h3><a href="'.esc_url(get_permalink($post)).'">'.esc_html($post->post_title).'</a></h3><p>'.esc_html(stp_summary($post)).'</p></div></article>';
+            '<div><small><time datetime="'.esc_attr(get_the_date('c',$post)).'">'.esc_html(get_the_date('d.m.Y',$post)).'</time></small><h3><a href="'.esc_url(get_permalink($post)).'">'.esc_html($post->post_title).'</a></h3><p>'.esc_html(stp_summary($post)).'</p>'.stp_content_topics($post->ID).'</div></article>';
     }
     return $out;
 }

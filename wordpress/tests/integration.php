@@ -43,6 +43,22 @@ stp_migrate_portal_pages(true);
 stp_test(stp_page_map()===$map && get_post_field('post_content',$map['antraege'])===$antraege_edited,'Wiederholte Umstellung überschreibt keine Seiten');
 stp_initial_import();
 stp_test((int)get_option('stp_portal_page')===$map['home'],'Erneuter Datenimport reaktiviert alte Startseite nicht');
+$base_snapshot=[];
+foreach ($map as $key=>$id) $base_snapshot[$key]=get_post_field('post_content',$id);
+stp_test(!is_wp_error(stp_prepare_editorial_pages(false)) && count(stp_page_map())===10,'Vier zusätzliche Seiten als Entwürfe erstellt');
+$extended=stp_page_map();
+foreach (stp_editorial_page_specs() as $key=>$spec) stp_test(get_post_status($extended[$key])==='draft','Zusätzliche Seite bleibt Entwurf: '.$key);
+stp_test(stp_topic_url()==='', 'Entwurfs-Themenseite ist nicht öffentlich verlinkt');
+stp_test(!is_wp_error(stp_prepare_editorial_pages(true)) && get_option('stp_editorial_ready'),'Zusätzliche Seiten veröffentlicht');
+foreach ($map as $key=>$id) stp_test(get_post_field('post_content',$id)===$base_snapshot[$key],'Bestehende Seite unverändert: '.$key);
+stp_test((int)get_option('page_on_front')===$map['home'],'Erweiterung ändert die bisherige Startseiten-ID nicht');
+stp_test(stp_page_map()===$extended && !is_wp_error(stp_prepare_editorial_pages(true)),'Wiederholung überschreibt nichts');
+stp_test(get_term_by('slug','bildung','stp_thema')!==false && get_term_by('slug','monatsbericht','stp_format')!==false,'Themen und Formate für Redaktion angelegt');
+stp_test(stp_item_has_term(stp_find('stp_antrag','ris:AN/261/2026'),'stp_thema','bildung'),'Bekannter Bestandsantrag einem Thema zugeordnet');
+$_GET['thema']='bildung';
+stp_test(strpos(stp_render_themen(),'Hermann-Kesten')!==false && strpos(stp_render_themen(),'Kernnachtruhe')===false,'Themenansicht zeigt passende öffentliche Anträge');
+unset($_GET['thema']);
+stp_test(strpos(stp_render_kontakt(),'Thema einbringen')!==false && stp_section_url('mitmachen')===stp_public_page_url($extended['contact']),'Kontaktseite nutzt einen gemeinsamen redaktionellen Quellblock');
 $feed = stp_public_items()->get_data();
 stp_test($feed['schema_version']===2 && count($feed['items'])===6,'Allgemeine Schnittstelle zeigt sechs öffentliche Anträge');
 stp_test(!isset(stp_fields('stp_antrag')['teilen']) && stp_fields('stp_bericht')===[], 'Keine Vereins-Freigabe auf der Mandatsinstallation');
@@ -62,13 +78,18 @@ stp_test(strpos(stp_rss_xml("A & B < C \x01"), '&amp;')!==false && strpos(stp_rs
 $test = wp_insert_post(['post_type'=>'stp_bericht','post_title'=>'Test-Bericht & Aktualität','post_status'=>'draft','post_content'=>'Test'],true);
 stp_test(!is_wp_error($test),'Testentwurf erstellt');
 stp_set($test,'teilen','1'); // Alte gespeicherte Freigaben aus 1.0 sind ohne Bedeutung.
+wp_set_object_terms($test,[(int)get_term_by('slug','bildung','stp_thema')->term_id],'stp_thema');
+wp_set_object_terms($test,[(int)get_term_by('slug','monatsbericht','stp_format')->term_id,(int)get_term_by('slug','pressespiegel','stp_format')->term_id],'stp_format');
+stp_test(!stp_format_items(['monatsbericht']) && strpos(stp_render_themen(),'Test-Bericht')===false,'Entwurf erscheint nicht in Themen oder Monatsberichten');
 stp_test(count(stp_public_items()->get_data()['items'])===6,'Entwurf auch mit altem Freigabewert nicht öffentlich');
 stp_test(count(stp_test_feed('berichte')->channel->item)===0,'Entwurf nicht im RSS-Feed');
 stp_test(strpos(stp_render_start(),'Test-Bericht &amp; Aktualität')===false,'Startseiten-Aktivität enthält keine Entwürfe');
 wp_update_post(['ID'=>$test,'post_status'=>'publish','post_password'=>'test']);
 stp_test(count(stp_public_items()->get_data()['items'])===6,'Passwortgeschützter Bericht bleibt intern');
 stp_test(count(stp_test_feed('berichte')->channel->item)===0,'Passwortgeschützter Bericht nicht im RSS-Feed');
+stp_test(!stp_format_items(['pressespiegel']) && strpos(stp_render_themen(),'Test-Bericht')===false,'Passwortgeschützter Bericht bleibt in neuen Ansichten verborgen');
 wp_update_post(['ID'=>$test,'post_password'=>'']);
+stp_test(count(stp_format_items(['monatsbericht']))===1 && strpos(stp_render_presse(),'Test-Bericht')!==false && strpos(stp_render_themen(),'Test-Bericht')!==false,'Veröffentlichter Bericht erscheint in zugeordneten Übersichten');
 $feed = stp_public_items()->get_data();
 stp_test(count($feed['items'])===7,'Öffentlicher Bericht im neutralen Feed');
 $reports_rss = stp_test_feed('berichte');
@@ -115,7 +136,7 @@ wp_trash_post($expense);
 stp_test(stp_spent()===0,'Unveröffentlichte Ausgaben ausgeschlossen');
 $calendar = stp_calendar_data(['events'=>[['title'=>'Geheim','location'=>'nicht öffentlich','allDay'=>true,'start'=>'2027-01-01','end'=>'2027-01-02','class'=>'PRIVATE']]]);
 stp_test($calendar['events'][0]['title']==='Interner Termin' && $calendar['events'][0]['location']==='', 'Privattermin redigiert');
-foreach (['antraege','ausschuesse','termine','budget','ueberblick','berichte','sprechstunde','start'] as $shortcode) {
+foreach (['antraege','ausschuesse','termine','budget','ueberblick','berichte','sprechstunde','start','arbeit','themen','presse','kontakt'] as $shortcode) {
     stp_test(strpos(do_shortcode('[stadtrat_'.$shortcode.']'),'stp-widget')!==false,'Shortcode '.$shortcode.' rendert');
 }
 $original_budget = get_option('stp_budget');

@@ -5,6 +5,7 @@ document.querySelectorAll('.stp-widget.stp-antraege').forEach(widget => {
   if (!filter || !controls) return;
   const search = widget.querySelector('.stp-motion-search');
   const year = widget.querySelector('.stp-motion-year');
+  const topic = widget.querySelector('.stp-motion-topic');
   const count = widget.querySelector('.stp-filter-count');
   const empty = widget.querySelector('.stp-filter-empty');
   const more = widget.querySelector('.stp-load-more');
@@ -15,7 +16,7 @@ document.querySelectorAll('.stp-widget.stp-antraege').forEach(widget => {
     const words = normalize(search.value.trim()).split(/\s+/).filter(Boolean);
     let matches=0;
     rows.forEach(({row,text}) => {
-      const match = (status === 'alle' || row.dataset.stpStatus === status) && (year.value === 'alle' || row.dataset.stpYear === year.value) && words.every(word => text.includes(word));
+      const match = (status === 'alle' || row.dataset.stpStatus === status) && (year.value === 'alle' || row.dataset.stpYear === year.value) && (!topic || topic.value === 'alle' || (row.dataset.stpTopics || '').split(' ').includes(topic.value)) && words.every(word => text.includes(word));
       if (match) matches++;
       row.hidden = !match || matches > limit;
     });
@@ -33,6 +34,7 @@ document.querySelectorAll('.stp-widget.stp-antraege').forEach(widget => {
   });
   search.addEventListener('input', () => {limit=12;apply();});
   year.addEventListener('change', () => {limit=12;apply();});
+  topic?.addEventListener('change', () => {limit=12;apply();});
   more.addEventListener('click', () => {limit+=12;apply();});
   apply();
 });

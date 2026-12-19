@@ -175,10 +175,16 @@ if (!stp_page_map()) {
     if (is_wp_error($result)) WP_CLI::error($result->get_error_message());
     WP_CLI::log($result);
 }
+if (!get_option("stp_editorial_ready")) {
+    $result=stp_prepare_editorial_pages(true);
+    if (is_wp_error($result)) WP_CLI::error($result->get_error_message());
+    WP_CLI::log($result);
+}
 '
 wp rewrite structure '/%postname%/'
 wp rewrite flush
 wp plugin get stadtrat-transparenz --field=version
+compose restart wordpress
 compose up -d proxy
 # Prüfe die vom Docker-Daemon tatsächlich gesetzten Host-Portbindungen.
 # Beim geringsten unerwarteten Binding wird der eigene Proxy gestoppt.

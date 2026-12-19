@@ -17,18 +17,26 @@ with sync_playwright() as pw:
         assert page.locator('body.stp-portal-landing.stp-multipage').count()==1
         assert page.locator('main h1').count()==1
         assert page.locator('.stp-profile img').evaluate('img => img.complete && img.naturalWidth > 0')
+        assert page.locator('.stp-hero .stp-profile figure').bounding_box()['width'] > 250
+        assert page.locator('.stp-header').evaluate('e => getComputedStyle(e).backgroundColor')=='rgb(255, 255, 255)'
         assert page.locator('.stp-latest-item').count()==3
         assert page.locator('.stp-motion').count()==0, 'Full archive should not be on homepage'
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'Home overflow {width}'
         nav=page.locator('#stp-primary-nav')
-        urls={name:nav.get_by_role('link',name=name,exact=True).get_attribute('href') for name in ['Anträge','Aktuelles','Termine','Transparenz','Über mich']} if width>1060 else {}
+        names=['Stadtratsarbeit','Themen','Aktuelles','Transparenz','Über mich','Presse','Kontakt']
+        urls={name:nav.get_by_role('link',name=name,exact=True).get_attribute('href') for name in names} if width>1060 else {}
         if width in (1440,390):
             page.screenshot(path=str(artifact_dir/f'portal-{width}.png'))
             if width==390: page.screenshot(path=str(artifact_dir/'portal-390-full.png'),full_page=True)
         if width<=1060:
             page.locator('.stp-nav-toggle').click(); assert nav.is_visible()
-            urls={name:nav.get_by_role('link',name=name,exact=True).get_attribute('href') for name in ['Anträge','Aktuelles','Termine','Transparenz','Über mich']}
-        nav.get_by_role('link',name='Anträge',exact=True).click()
+            urls={name:nav.get_by_role('link',name=name,exact=True).get_attribute('href') for name in names}
+        nav.get_by_role('link',name='Stadtratsarbeit',exact=True).click()
+        page.wait_for_load_state('networkidle')
+        assert page.locator('.stp-editorial-index').count()==1
+        urls['Anträge']=page.locator('.stp-editorial-index a').filter(has_text='Anträge & Anfragen').get_attribute('href')
+        urls['Termine']=page.locator('.stp-editorial-index a').filter(has_text='Öffentlicher Kalender').get_attribute('href')
+        page.locator('.stp-editorial-index a').filter(has_text='Anträge & Anfragen').click()
         page.wait_for_load_state('networkidle')
         assert page.url==urls['Anträge'] and page.url!=url
         assert page.locator('body.stp-portal-section-page').count()==1
@@ -36,6 +44,9 @@ with sync_playwright() as pw:
         if width<=1060: assert not page.locator('#stp-primary-nav').is_visible()
         assert page.locator('.stp-motion').count()==6
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'Archive overflow {width}'
+        page.locator('.stp-motion-topic').select_option('bildung')
+        assert page.locator('.stp-motion:visible').count()==2
+        page.locator('.stp-motion-topic').select_option('alle')
         page.locator('.stp-motion-search').fill('Flughafen')
         assert page.locator('.stp-motion:visible').count()==1
         page.locator('[data-stp-filter="offen"]').click()
@@ -54,14 +65,19 @@ with sync_playwright() as pw:
         assert page.locator('.stp-single-meta .stp-status').count()==1
         assert page.locator('.stp-back-link').get_attribute('href')==urls['Anträge']
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'Detail overflow {width}'
-        for name in ['Aktuelles','Termine','Transparenz','Über mich']:
+        for name in ['Aktuelles','Termine','Transparenz','Über mich','Presse','Kontakt','Themen']:
             page.goto(urls[name],wait_until='domcontentloaded')
             assert page.locator('body.stp-portal-section-page').count()==1
             assert page.locator('main h1').count()==1
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'{name} overflow {width}'
-            if width in (1440,390) and name=='Transparenz': page.screenshot(path=str(artifact_dir/f'transparenz-{width}.png'))
+            if width in (1440,390) and name in ('Transparenz','Themen','Kontakt'): page.screenshot(path=str(artifact_dir/f'{name.lower()}-{width}.png'))
+            if name=='Themen':
+                page.locator('.stp-topic-nav a').filter(has_text='Bildung & Jugend').click()
+                assert page.locator('.stp-theme-section').count()==1
+                assert page.locator('.stp-editorial-entry').count()==2
+            if name=='Kontakt': assert page.locator('#mitmachen').count()==1
         page.goto(url+'#antraege',wait_until='domcontentloaded')
         page.wait_for_url(urls['Anträge'])
-        print(f'Home, archive navigation, search/status/year, detail, all subpages and legacy links: {width}px')
+        print(f'Home, archive navigation, search/status/year/topic, detail, ten pages and legacy links: {width}px')
         page.close()
     browser.close()
