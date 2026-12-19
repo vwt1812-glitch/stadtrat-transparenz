@@ -73,6 +73,23 @@ function stp_dashboard() {
             <?php submit_button('Mehrseitiges Portal vorbereiten', 'secondary'); ?>
         </form>
     <?php endif; ?>
+    <?php if (current_user_can('manage_options')): ?>
+    <h2>Livegang: Impressum, Datenschutz und Stellenausschreibung</h2>
+    <p>Die Seiten sind im Blockeditor pflegbar. Vor einer öffentlichen Veröffentlichung die Angaben zum tatsächlichen Hosting, Tunnel, Log-Löschfristen, Auftragsverarbeitung und Datenschutz prüfen. Keine echten Bewerbungsdaten in WordPress hochladen.</p>
+    <?php $launch=stp_launch_page_map(); if ($launch): ?>
+        <ul><?php foreach (stp_launch_specs() as $key=>[$title,$slug]): $id=$launch[$key]??0; if (!$id || !current_user_can('edit_post',$id)) continue; ?>
+            <li><a href="<?php echo esc_url(get_edit_post_link($id)); ?>"><?php echo esc_html($title); ?> bearbeiten</a> · <?php echo esc_html(get_post_status_object(get_post_status($id))->label??'–'); ?>
+            <?php if (get_post_status($id)==='draft'): ?> · <a href="<?php echo esc_url(get_preview_post_link($id)); ?>">Vorschau</a><?php endif; ?></li>
+        <?php endforeach; ?></ul>
+        <p>Alle Hinweise „VOR LIVEGANG:“ in der Datenschutzerklärung konkretisieren und nach Prüfung entfernen. Veröffentliche zuerst Impressum und Datenschutzerklärung; gegebenenfalls unter <a href="<?php echo esc_url(admin_url('options-privacy.php')); ?>">Einstellungen → Datenschutz</a> die richtige Seite auswählen. Danach kann die Stellenausschreibung veröffentlicht werden. Sie wird dann automatisch auf der Startseite und im Fußbereich verlinkt; bei Rücknahme des Angebots wieder auf Entwurf setzen.</p>
+    <?php endif; ?>
+    <?php if (count($launch)<count(stp_launch_specs())): ?>
+        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+            <?php wp_nonce_field('stp_launch'); ?><input type="hidden" name="action" value="stp_launch">
+            <label><input type="checkbox" name="confirm" value="1" required> Seiten als Entwürfe vorbereiten. Den ursprünglichen Standard-Kontaktlink in den aktiven Mandatsseiten auf die städtische E-Mail-Adresse umstellen.</label>
+            <?php submit_button('Livegang-Seiten vorbereiten','secondary'); ?>
+        </form>
+    <?php endif; endif; ?>
     <h2>Automatische Aktualisierung</h2>
     <p>GitHub erzeugt wie bisher die öffentlichen Kalender- und RIS-Daten. WordPress übernimmt stündlich deren letzten Stand. Neue gefundene Anträge werden Entwürfe; bestehende redaktionelle Angaben bleiben erhalten.</p>
     <ul><li>Kalender: <?php echo esc_html($log['calendar'] ?? 'Noch nicht abgerufen'); ?> · Datenstand: <?php echo esc_html($calendar['updated'] ?? '–'); ?></li>

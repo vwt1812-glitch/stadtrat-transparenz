@@ -198,7 +198,7 @@ function stp_home_blocks() {
     $portrait = $id ? '<!-- wp:image '.wp_json_encode(['id'=>$id,'sizeSlug'=>'medium_large','linkDestination'=>'none']).' --><figure class="wp-block-image size-medium_large"><img src="'.esc_url(wp_get_attachment_image_url($id,'medium_large') ?: wp_get_attachment_url($id)).'" alt="Lukas Küffner" class="wp-image-'.(int)$id.'"/></figure><!-- /wp:image -->' : '';
     $profile = stp_group($portrait.stp_heading('Lukas Küffner',2).stp_paragraph('Stadtrat seit Mai 2026 · PIRATEN & Humanisten').
         stp_paragraph('Ich setze mich für digitale Transparenz, Bürgerrechte, Mitbestimmung, Open Source und eine soziale, ökologische Stadtpolitik ein.').
-        '<!-- wp:paragraph --><p><a href="mailto:Lukas.kueffner@piraten-und-humanisten.de">E-Mail</a> · <a href="tel:+4915678363792">01567 8363792</a> · <a href="https://piraten-partei.social/@vwt1812" rel="me">Mastodon</a> · <a href="https://x.com/vwt1812">X</a> · <a href="https://instagram.com/vwt1812">Instagram</a> · <a href="https://bsky.app/profile/vwt1812.bsky.social">Bluesky</a></p><!-- /wp:paragraph -->', '', 'stp-profile');
+        '<!-- wp:paragraph --><p><a href="mailto:lukas.kueffner@stadt.nuernberg.de">E-Mail</a> · <a href="tel:+4915678363792">01567 8363792</a> · <a href="https://piraten-partei.social/@vwt1812" rel="me">Mastodon</a> · <a href="https://x.com/vwt1812">X</a> · <a href="https://instagram.com/vwt1812">Instagram</a> · <a href="https://bsky.app/profile/vwt1812.bsky.social">Bluesky</a></p><!-- /wp:paragraph -->', '', 'stp-profile');
     $content = stp_group(stp_group(stp_heading('Transparenz schaffen. Vertrauen stärken.',1).
         stp_paragraph('Meine Stadtratsarbeit für ein Nürnberg, das offen, gerecht, freiheitlich und zukunftsfähig ist.').
         '<!-- wp:paragraph --><p><a href="#termine">Nächste Termine</a> · <a href="#mitmachen">Kontakt &amp; Sprechstunde</a></p><!-- /wp:paragraph -->','', 'stp-intro').$profile,'start','stp-hero');
@@ -224,7 +224,7 @@ function stp_home_blocks() {
     $content .= stp_group(stp_heading('Mein Stadtratsalltag – sichtbar statt versteckt.').stp_paragraph('Sitzungen, Ausschüsse, Vorbereitungen und Gespräche. Nicht jeder Termin ist öffentlich – der Kalender zeigt vor allem, woran ich arbeite.').stp_shortcode_block('stadtrat_termine'),'termine','stp-section');
     $content .= stp_group(stp_heading('Geld & Budget').stp_paragraph('Zwei Töpfe, sauber getrennt: Die Aufwandsentschädigung ist mein persönliches Einkommen als Stadtrat. Das Arbeitsbudget ist für meine Stadtratsarbeit bestimmt.').stp_shortcode_block('stadtrat_budget'),'transparenz','stp-section');
     $content .= stp_group(stp_heading('Nürnberg soll sehen, was entschieden wird.').stp_paragraph('Eine Frage, eine Idee oder ein Thema, das in den Stadtrat gehört? Schreib mir oder ruf an.').stp_shortcode_block('stadtrat_sprechstunde').
-        '<!-- wp:paragraph --><p><a href="mailto:Lukas.kueffner@piraten-und-humanisten.de">Thema einbringen</a> · <a href="tel:+4915678363792">01567 8363792</a></p><!-- /wp:paragraph -->','mitmachen','stp-section');
+        '<!-- wp:paragraph --><p><a href="mailto:lukas.kueffner@stadt.nuernberg.de">Thema einbringen</a> · <a href="tel:+4915678363792">01567 8363792</a></p><!-- /wp:paragraph -->','mitmachen','stp-section');
     return $content;
 }
 function stp_legal_blocks() {

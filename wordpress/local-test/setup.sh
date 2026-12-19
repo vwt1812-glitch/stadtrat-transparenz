@@ -180,6 +180,9 @@ if (!get_option("stp_editorial_ready")) {
     if (is_wp_error($result)) WP_CLI::error($result->get_error_message());
     WP_CLI::log($result);
 }
+$result=stp_prepare_launch_pages();
+if (is_wp_error($result)) WP_CLI::error($result);
+WP_CLI::log($result);
 '
 wp rewrite structure '/%postname%/'
 wp rewrite flush

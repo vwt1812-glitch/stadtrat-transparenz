@@ -1,6 +1,6 @@
 # Stadtrat-Transparenz für WordPress
 
-Die WordPress-Migration basiert auf `main` (Datenstand 18.12.2026), nicht auf offenen Pull Requests. Die statische GitHub-Pages-Seite bleibt unverändert. Ein Mandatsplugin (Version 1.6.1) mit öffentlichen RSS-Feeds, keine ACF-/Elementor-/Premium-Abhängigkeit, PHP ab 7.4, WordPress ab 6.4 (für Betrieb aktuelle unterstützte Versionen verwenden).
+Die WordPress-Migration basiert auf `main` (Datenstand 18.12.2026), nicht auf offenen Pull Requests. Die statische GitHub-Pages-Seite bleibt unverändert. Ein Mandatsplugin (Version 1.7.0) mit öffentlichen RSS-Feeds, keine ACF-/Elementor-/Premium-Abhängigkeit, PHP ab 7.4, WordPress ab 6.4 (für Betrieb aktuelle unterstützte Versionen verwenden).
 
 ## Installation auf der Stadtratsseite
 
@@ -116,3 +116,11 @@ Beim Update des Plugins bleiben bestehende Blockinhalte, Texte, Medien, Anträge
 - Der monatliche Budgetanspruch steht Lukas Küffner als Stadtrat für PIRATEN & Humanisten e.V. zu, nicht dem Verein. Der bestätigte aktuelle Monatsbetrag von 1.000 € erscheint auf Start- und Transparenzseite.
 - Ein einmaliges Bestandsupgrade korrigiert den importierten alten Anspruch von 1.050 € auf 1.000 €. Andere bereits gepflegte Beträge, Auszahlungen und Ausgaben bleiben erhalten. Nur die unveränderte alte Standarderläuterung zur Auszahlung wird vorsichtiger formuliert.
 - Unter **Stadtrat → Budget-Stammdaten** sind der Stand des Monatsanspruchs und der Stand der Auszahlungsangaben getrennt editierbar. Der frühere Beginn des Budgetanspruchs wird nicht als Beginn des aktuellen Monatsbetrags ausgegeben; ein genaues Änderungsdatum ist nicht bekannt.
+
+### Version 1.7 – Livegang vorbereiten
+
+- Drei nativ im Blockeditor pflegbare Entwürfe (Impressum mit separater Rechnungsanschrift, individualisierte Datenschutzerklärung, Stellenausschreibung) unter **Stadtrat → Übersicht → Livegang**. Bei vorhandenem LAN-Teststack werden sie beim Update vorbereitet; sie werden nicht automatisch öffentlich.
+- Die Datenschutzerklärung enthält bewusst Prüfhinweise für den noch offenen Produktionsbetrieb (STRATO-DNS, IONOS-vServer, Raspberry Pi, Logs und Mail). Solange diese Hinweise nicht durch geprüfte Angaben ersetzt sind, verhindert das Plugin die Veröffentlichung. Die Anzeige kann erst nach Veröffentlichung der Bewerbungsdatenschutzinformationen veröffentlicht werden.
+- Städtische Mandats-Kontaktadresse anstelle des ursprünglichen Standardlinks zur Vereins-Mail. Bereits individuell geänderte Links und sonstige Inhalte bleiben erhalten.
+- Keine öffentliche Bewerbungsdatensammlung im Plugin; veröffentlichte Stellenangebote erscheinen auf der Startseite und im Footer, jedoch nicht in den Mandats-RSS-Feeds. WordPress-Emoji-Fallback und automatische externe Embed-Block-Darstellung werden für das Portal deaktiviert.
+- Recherche, organisatorische Klärungen und technische Checkliste: [Livegang](LIVEGANG.md). Der LAN-Teststack bleibt ausdrücklich lokal; die Subdomain wird noch nicht öffentlich geschaltet.

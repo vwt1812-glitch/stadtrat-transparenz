@@ -1,7 +1,7 @@
 <?php
 defined('ABSPATH') || exit;
 $id=get_queried_object_id();
-$key=is_page()?stp_page_key($id):'';
+$key=is_page()?(stp_page_key($id) ?: stp_launch_page_key($id)):'';
 $is_template=is_page() && get_page_template_slug($id)==='stp-portal.php';
 $is_landing=$is_template && (!$key || $key==='home');
 $is_section=$is_template && $key && $key!=='home';
@@ -89,10 +89,9 @@ $current=$key ?: (is_singular('stp_antrag')?'antraege':(is_singular('stp_bericht
         <div><strong>Lukas Küffner</strong><span>Persönliche Mandatswebsite · Stadtrat Nürnberg</span></div>
         <img class="stp-footer-logo" src="<?php echo esc_url(STP_URL.'assets/logo.png'); ?>" alt="PIRATEN &amp; Humanisten" width="1323" height="341">
         <nav aria-label="Rechtliches">
-            <?php $legal = (int)get_option('stp_legal_page'); if ($legal && get_post_status($legal) === 'publish' && !get_post_field('post_password',$legal)): ?>
-                <a href="<?php echo esc_url(get_permalink($legal)); ?>">Impressum</a>
-            <?php endif; ?>
-            <?php if (get_privacy_policy_url()): ?><a href="<?php echo esc_url(get_privacy_policy_url()); ?>">Datenschutz</a><?php endif; ?>
+            <?php if ($legal=stp_launch_imprint_url()): ?><a href="<?php echo esc_url($legal); ?>">Impressum</a><?php endif; ?>
+            <?php if ($privacy=stp_launch_privacy_url()): ?><a href="<?php echo esc_url($privacy); ?>">Datenschutz</a><?php endif; ?>
+            <?php if ($jobs=stp_launch_job_url()): ?><a href="<?php echo esc_url($jobs); ?>">Stellen</a><?php endif; ?>
             <a href="<?php echo esc_url(get_feed_link('stadtratsarbeit')); ?>">RSS</a>
             <a href="https://github.com/vwt1812-glitch/stadtrat-transparenz">Quellcode</a>
         </nav>

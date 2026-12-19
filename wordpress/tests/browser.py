@@ -21,6 +21,10 @@ with sync_playwright() as pw:
         assert page.locator('.stp-home-grid').bounding_box()['y'] < (950 if width<=600 else 1070), 'Recent work should be readily visible'
         assert page.locator('.stp-header').evaluate('e => getComputedStyle(e).backgroundColor')=='rgb(255, 255, 255)'
         assert page.locator('.stp-latest-item').count()==3
+        assert page.locator('a[href^="mailto:lukas.kueffner@stadt.nuernberg.de"]').count() >= 1
+        assert page.locator('script#wp-emoji-settings').count()==0
+        assert not page.locator('.stp-job-teaser').count(), 'Ungeprüfte Stellenseite wird nicht beworben'
+        assert not page.locator('footer').get_by_role('link',name='Impressum',exact=True).count(), 'Impressumsentwurf bleibt intern'
         assert '1.000 €' in page.locator('.stp-ueberblick').inner_text()
         assert '1.050 €' not in page.locator('.stp-ueberblick').inner_text()
         assert page.locator('.stp-motion').count()==0, 'Full archive should not be on homepage'

@@ -609,3 +609,14 @@ body.stp-portal-page {--stp-header-height:80px;}
     .stp-content-search-row button {min-height:44px;}
     .stp-portal-page .stp-breadcrumb {margin-bottom:1.2rem;font-size:.8rem;}
 }
+
+/* Recruitment: a quiet content section and a single visible shortcut after approval. */
+.stp-portal-page .stp-job-teaser {display:flex;align-items:center;justify-content:space-between;gap:1.5rem;margin:2.5rem 0 0;padding:1.3rem 1.5rem;border-left:4px solid var(--stp-orange);background:var(--stp-paper,#f6f4ef);}
+.stp-portal-page .stp-job-teaser h2 {margin:0 0 .35rem;font-size:clamp(1.2rem,2.1vw,1.55rem);}
+.stp-portal-page .stp-job-teaser p {margin:0;}
+.stp-portal-page .stp-job-teaser a {flex-shrink:0;}
+.stp-portal-page .stp-job-facts {margin:1.2rem 0 2rem;padding:1.1rem 1.3rem;background:var(--stp-paper,#f6f4ef);border-left:4px solid var(--stp-orange);}
+.stp-portal-page .stp-job-facts p {margin:0;line-height:1.8;font-weight:600;}
+@media (max-width:600px) {
+    .stp-portal-page .stp-job-teaser {align-items:flex-start;flex-direction:column;gap:.7rem;}
+}

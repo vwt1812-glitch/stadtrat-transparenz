@@ -7,7 +7,7 @@ function stp_assets() {
     wp_enqueue_script('stp-portal', STP_URL.'assets/portal.js', [], STP_VERSION, true);
 }
 function stp_register_shortcodes() {
-    foreach (['ueberblick','antraege','ausschuesse','termine','budget','sprechstunde','berichte','start','arbeit','themen','presse','kontakt'] as $name) {
+    foreach (['ueberblick','antraege','ausschuesse','termine','budget','sprechstunde','berichte','start','arbeit','themen','presse','kontakt','bewerbungsdatenschutz'] as $name) {
         add_shortcode('stadtrat_'.$name, function () use ($name) {
             return '<div class="stp-widget stp-'.esc_attr($name).'">'.call_user_func('stp_render_'.$name).'</div>';
         });
@@ -259,7 +259,7 @@ function stp_render_start() {
     if (!$events) $out.='<p>Aktuell keine kommenden Termine eingetragen.</p>';
     foreach ($events as $event) $out.=stp_event_row($event);
     $out.='<a class="stp-text-link" href="'.esc_url(stp_section_url('termine',false)).'">Zum vollständigen Kalender →</a></aside></div>';
-    return $out.stp_render_home_links();
+    return $out.stp_render_home_links().stp_launch_job_link();
 }
 function stp_render_berichte() {
     $posts = stp_posts('stp_bericht');
