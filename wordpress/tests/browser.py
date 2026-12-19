@@ -2,6 +2,7 @@
 import os
 import shutil
 from pathlib import Path
+from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 
 url = os.environ['STP_TEST_URL'].rstrip('/') + '/'
@@ -12,6 +13,8 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=executable, args=['--no-sandbox', '--disable-dev-shm-usage'])
     for width,height in [(1440,1000),(1275,703),(1100,900),(820,1000),(390,844),(320,720)]:
         page=browser.new_page(viewport={'width':width,'height':height},device_scale_factor=1)
+        requests=[]
+        page.on('request',lambda request: requests.append(request.url))
         response=page.goto(url,wait_until='networkidle')
         assert response and response.ok
         assert page.locator('body.stp-portal-landing.stp-multipage').count()==1
@@ -59,13 +62,14 @@ with sync_playwright() as pw:
         assert 'Nur lokale Vorschau' in page.locator('main').inner_text()
         assert '16 € brutto' in page.locator('main').inner_text()
         assert 'Redaktionsplan' in page.locator('main').inner_text()
+        assert 'VOR LIVEGANG:' not in page.locator('main').inner_text()
         assert page.locator('main ul.wp-block-list').count()==3
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'Job overflow {width}'
         if width in (1440,390): page.screenshot(path=str(artifact_dir/f'stellen-{width}.png'))
         page.goto(url,wait_until='networkidle')
         for label,key,title,required in [
             ('Impressum','impressum','Impressum',['Theresienstraße 5','Stadtratsmitglied für PIRATEN & Humanisten e.V.','stehen nicht PIRATEN & Humanisten e.V. zu']),
-            ('Datenschutz','datenschutz','Datenschutzerklärung',['STRATO GmbH','Raspberry Pi','IONOS SE','SSH-Tunnel','Bewerbungen für mein Stadtratsbüro','sieben Tagen']),
+            ('Datenschutz','datenschutz','Datenschutzerklärung',['STRATO GmbH','Raspberry Pi','IONOS SE','SSH-Tunnel','Bewerbungen für mein Stadtratsbüro','sieben Tagen','vServer in Deutschland']),
         ]:
             link=page.locator('footer').get_by_role('link',name=label,exact=True)
             href=link.get_attribute('href')
@@ -80,6 +84,10 @@ with sync_playwright() as pw:
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'Legal overflow {key} {width}'
             if width in (1440,390): page.screenshot(path=str(artifact_dir/f'{key}-{width}.png'))
             page.goto(url,wait_until='networkidle')
+        external=[r for r in requests if urlsplit(r).scheme in ('http','https') and urlsplit(r).netloc!=urlsplit(url).netloc]
+        assert not external, f'Drittanbieter-Requests auf Start-/Rechts-/Stellenseiten: {external}'
+        assert not page.context.cookies(), 'Keine Cookies für anonyme Besucher der Testseiten erwartet'
+        assert page.evaluate('localStorage.length + sessionStorage.length')==0, 'Kein anonymer Browser-Speicher erwartet'
         assert '1.000 €' in page.locator('.stp-ueberblick').inner_text()
         assert '1.050 €' not in page.locator('.stp-ueberblick').inner_text()
         assert 'Ausgabenstand noch nicht übernommen' in page.locator('.stp-ueberblick').inner_text()

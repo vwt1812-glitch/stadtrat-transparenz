@@ -49,5 +49,6 @@ function stp_prepare_launch_reports() {
 }
 function stp_production_privacy_prepare() {
     if (wp_get_environment_type()!=='production') return false;
-    return stp_launch_migrate_legal_181();
+    $result=stp_launch_migrate_legal_181();
+    return is_wp_error($result)?$result:stp_launch_migrate_legal_182();
 }

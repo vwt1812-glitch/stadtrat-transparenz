@@ -67,7 +67,7 @@ $current=$key ?: (is_singular('stp_antrag')?'antraege':(is_singular('stp_bericht
             <p class="stp-job-facts">Nur lokale Vorschau – Rechtstext für den vorgesehenen öffentlichen Betrieb. Noch nicht freigegeben.</p>
             <?php endif; ?>
             <div class="<?php echo $lan_job?'stp-preview-job':'stp-legal-content'; ?>">
-                <?php echo apply_filters('the_content',$lan_job?$lan_preview->post_content:stp_legal_preview_content($lan_preview->post_content)); ?>
+                <?php echo apply_filters('the_content',stp_legal_preview_content($lan_preview->post_content)); ?>
             </div>
         </div>
     <?php else: while (have_posts()): the_post(); ?>

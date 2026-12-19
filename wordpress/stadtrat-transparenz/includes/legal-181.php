@@ -51,8 +51,8 @@ function stp_legal_181_replacements() {
     $map[$old_jobs].=stp_paragraph('VOR LIVEGANG: Löschroutine für Bewerbungs-E-Mails einschließlich Anhängen, Kopien und Backups bestätigen; etwaige Empfänger im Bewerbungsverfahren und in der Personalabrechnung, soweit relevant, konkretisieren.');
     return $map;
 }
-function stp_imprint_blocks() { return strtr(stp_imprint_blocks_180(),stp_legal_181_replacements()); }
-function stp_privacy_blocks() { return strtr(stp_privacy_blocks_180(),stp_legal_181_replacements()); }
+function stp_imprint_blocks_181() { return strtr(stp_imprint_blocks_180(),stp_legal_181_replacements()); }
+function stp_privacy_blocks_181() { return strtr(stp_privacy_blocks_180(),stp_legal_181_replacements()); }
 function stp_launch_migrate_legal_181() {
     $map=stp_launch_page_map();
     foreach (['impressum','datenschutz'] as $key) {

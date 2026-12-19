@@ -65,3 +65,19 @@ bash wordpress/local-test/setup.sh
 ```
 
 Mit `j` bestätigen. Das Skript richtet einmalig die sechs Portalseiten ein, verschiebt die Startseitenrolle auf die neue Seite und bewahrt die bisherige, vollständige Startseite als Entwurf. Das gilt auch für vorhandene redaktionelle Texte. Anträge, Berichte, Kalender, Budget, Zugangsdaten, Datenbank, LAN-IP und Port werden beibehalten. Bei weiteren Updates bleiben die neuen Seiten unverändert. Version 1.4.0 wird im Terminal angezeigt. Die Seite weiterhin unter der bisherigen LAN-Adresse öffnen. Bei einem stark individuell umgebauten ursprünglichen Startseiten-Layout kann die automatische Aufteilung mit einem Hinweis abbrechen; die bisherige Seite bleibt erhalten.
+
+
+### Rechtstexte und Freigabeprüfung (ab 1.8.2)
+
+Im LAN sind die Entwürfe **Impressum**, **Datenschutz** und **Stellen** über
+den Footer erreichbar. Sie bleiben Entwürfe; im Blockeditor und in
+**Stadtrat → Übersicht** sind die internen Freigabeprüfungen sichtbar.
+Die Anzahl der markierten Prüfpunkte ist kein automatischer Rechtsnachweis.
+Für die Stellenausschreibung muss insbesondere der Bewerbungsweg bestätigt
+werden. In der Testvorschau sollen keine Bewerbungen eingehen.
+
+Nach dem Update lassen sich Seitenstatus und offene Prüfpunkte auslesen:
+```bash
+cd ~/stadtrat-wordpress-test
+sudo docker compose -p stadtrat-wp-test run --rm --no-deps -T cli eval 'foreach(stp_launch_page_map() as $key=>$id) echo $key." | ".get_post_status($id)." | ".substr_count(get_post_field("post_content",$id),"VOR LIVEGANG:")." Prüfpunkte\n";'
+```

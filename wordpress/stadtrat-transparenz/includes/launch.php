@@ -151,7 +151,7 @@ function stp_job_list($items) {
     foreach ($items as $item) $out.='<!-- wp:list-item --><li>'.esc_html($item).'</li><!-- /wp:list-item -->';
     return $out.'</ul><!-- /wp:list -->'."\n";
 }
-function stp_jobs_blocks() {
+function stp_jobs_blocks_181() {
     return stp_heading('Mitarbeiter:in für Social Media und Stadtratsarbeit (m/w/d)',2).
         stp_paragraph('Du hast Lust, Kommunalpolitik verständlich zu machen? Du entwickelst gern kreative Ideen für Social Media und möchtest erleben, wie Entscheidungen im Nürnberger Stadtrat entstehen? Dann freue ich mich darauf, dich kennenzulernen! Für mein Stadtratsbüro suche ich Unterstützung mit Schwerpunkt digitale Öffentlichkeitsarbeit.').
         stp_group(stp_launch_lines(['Minijob · ca. 32 Stunden im Monat (rund 7–8 Stunden pro Woche)','16 € brutto pro Stunde','Arbeitsort: Nürnberg, Stadtratsbüro · teilweise mobil nach Absprache','Beginn: frühestens Februar 2027, nach Absprache']),'','stp-job-facts').
@@ -192,7 +192,7 @@ function stp_launch_migrate_job_174() {
         $original=stp_jobs_blocks_170();
         // Keep individual changes and any additional editorial content.
         if (substr_count($old,$original)===1) {
-            $new=str_replace($original,stp_jobs_blocks(),$old);
+            $new=str_replace($original,stp_jobs_blocks_181(),$old);
             $result=wp_update_post(wp_slash(['ID'=>$id,'post_content'=>$new]),true);
             if (is_wp_error($result) || !$result) return is_wp_error($result)?$result:new WP_Error('stp_job_update','Stellenausschreibung konnte nicht aktualisiert werden.');
         }
@@ -318,6 +318,8 @@ function stp_prepare_launch_pages() {
         $job=stp_launch_migrate_job_174();
         if (is_wp_error($job)) return $job;
         $legal=stp_launch_migrate_legal_181();
+        if (is_wp_error($legal)) return $legal;
+        $legal=stp_launch_migrate_legal_182();
         if (is_wp_error($legal)) return $legal;
         // Migrate only the plugin's exact original mailto link on active, managed pages.
         $ids=stp_page_map();

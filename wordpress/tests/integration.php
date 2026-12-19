@@ -296,8 +296,11 @@ stp_test(strpos($privacy,'VOR LIVEGANG:')!==false && strpos(stp_legal_preview_co
 stp_test(strpos(stp_legal_preview_content($privacy),'SSH-Tunnel')!==false,'Vorschau enthält konkreten Hostingtext');
 $own_legal=stp_paragraph('Individuelle Ergänzung zum Datenschutz.');
 wp_update_post(wp_slash(['ID'=>$launch['datenschutz'],'post_content'=>stp_privacy_blocks_180().$own_legal]));
-stp_test(stp_launch_migrate_legal_181()===true && get_post_field('post_content',$launch['datenschutz'])===$privacy.$own_legal,'Älterer Datenschutzentwurf wird aktualisiert; eigene Ergänzung bleibt');
-stp_test(stp_launch_migrate_legal_181()===true && get_post_field('post_content',$launch['datenschutz'])===$privacy.$own_legal,'Rechtstextmigration ist idempotent');
+delete_option('stp_launch_legal_182');
+stp_test(stp_launch_migrate_legal_181()===true && stp_launch_migrate_legal_182()===true && get_post_field('post_content',$launch['datenschutz'])===$privacy.$own_legal,'Älterer Datenschutzentwurf wird aktualisiert; eigene Ergänzung bleibt');
+stp_test(stp_launch_migrate_legal_181()===true && stp_launch_migrate_legal_182()===true && get_post_field('post_content',$launch['datenschutz'])===$privacy.$own_legal,'Rechtstextmigration ist idempotent');
+stp_test(strpos($privacy,'vServer in Deutschland')!==false && strpos($privacy,'noch nicht ausdrücklich geklärt')!==false && strpos($privacy,'als Ziel vorgesehen')!==false,'Bestätigte Serverregion und offener Bewerbungsweg; keine garantierte Logfrist');
+stp_test(strpos($imprint,'VOR LIVEGANG:')!==false && strpos(stp_legal_preview_content($imprint),'VOR LIVEGANG:')===false,'Impressum hat internen Prüfschritt, aber saubere LAN-Vorschau');
 wp_update_post(wp_slash(['ID'=>$launch['datenschutz'],'post_content'=>$privacy]));
 stp_test(!stp_launch_footer_url('impressum') && !stp_lan_preview_post('impressum') && !stp_lan_preview_post('datenschutz'),'Keine Vorschau ohne explizite LAN-Konfiguration');
 
@@ -324,7 +327,8 @@ stp_test(strpos($job_new,'Redaktionsplan')!==false && strpos($job_new,'Open-Sour
 $job_extra=stp_paragraph('Eigene redaktionelle Ergänzung.');
 wp_update_post(wp_slash(['ID'=>$launch['stellen'],'post_content'=>stp_jobs_blocks_170().$job_extra]));
 delete_option('stp_launch_job_174');
-stp_test(!is_wp_error(stp_launch_migrate_job_174()) && get_post_field('post_content',$launch['stellen'])===$job_new.$job_extra && get_post_status($launch['stellen'])==='draft','Bestehende unveränderte Anzeige erhält neuen Text; redaktioneller Zusatz und Entwurfsstatus bleiben erhalten');
+delete_option('stp_launch_legal_182');
+stp_test(!is_wp_error(stp_launch_migrate_job_174()) && stp_launch_migrate_legal_182()===true && get_post_field('post_content',$launch['stellen'])===$job_new.$job_extra && get_post_status($launch['stellen'])==='draft','Bestehende unveränderte Anzeige erhält neuen Text; redaktioneller Zusatz und Entwurfsstatus bleiben erhalten');
 $job_custom=str_replace('Du hast Lust, Kommunalpolitik','Eigener Einstieg: Kommunalpolitik',stp_jobs_blocks_170());
 wp_update_post(wp_slash(['ID'=>$launch['stellen'],'post_content'=>$job_custom]));
 delete_option('stp_launch_job_174');
@@ -342,7 +346,14 @@ stp_test(strpos(get_post_field('post_content',$extended['home']),'mailto:lukas.k
 stp_test(strpos(stp_render_kontakt(),'mailto:lukas.kueffner@stadt.nuernberg.de')!==false,'Städtische Kontaktadresse auf der Kontaktseite');
 // Only on the disposable test site: simulate completed privacy review.
 wp_update_post(['ID'=>$launch['impressum'],'post_status'=>'publish']);
+stp_test(get_post_status($launch['impressum'])==='draft','Impressum mit offenem Prüfhinweis bleibt Entwurf');
+wp_update_post(wp_slash(['ID'=>$launch['impressum'],'post_content'=>stp_legal_preview_content(get_post_field('post_content',$launch['impressum'])),'post_status'=>'publish']));
 wp_update_post(wp_slash(['ID'=>$launch['datenschutz'],'post_content'=>stp_paragraph('Nur Test: freigegebene Datenschutzhinweise.'),'post_status'=>'publish']));
+wp_update_post(['ID'=>$launch['stellen'],'post_status'=>'publish']);
+stp_test(get_post_status($launch['stellen'])==='draft','Auch bei veröffentlichter Datenschutzerklärung bleibt die Stelle mit offenem Bewerbungsweg Entwurf');
+$completed_job=stp_legal_preview_content(get_post_field('post_content',$launch['stellen']));
+wp_update_post(wp_slash(['ID'=>$launch['stellen'],'post_content'=>$completed_job]));
+stp_test(stp_launch_migrate_legal_182()===true && get_post_field('post_content',$launch['stellen'])===$completed_job,'Migration fügt nach Erledigung keine Prüfanweisung erneut ein');
 wp_update_post(['ID'=>$launch['stellen'],'post_status'=>'publish']);
 stp_test(stp_launch_imprint_url() && stp_launch_privacy_url() && stp_launch_job_url(),'Freigegebene native Rechtliches-/Stellenseiten sind verlinkbar');
 stp_test(strpos(stp_render_start(),'Zur Stellenausschreibung')!==false && strpos(stp_render_bewerbungsdatenschutz(),'Bewerbungsdaten')!==false,'Jobhinweis auf der Startseite und Datenschutzlink an der Ausschreibung');

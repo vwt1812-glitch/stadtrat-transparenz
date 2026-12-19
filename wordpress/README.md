@@ -184,3 +184,22 @@ Separate [Produktionsinstallation](production/README.md) mit eigenem Docker-Proj
 ## Version 1.8.1 – Rechtstexte in lokaler Vorschau
 
 Impressum und Datenschutz werden für Pi, STRATO-DNS und IONOS-Reverse-Proxy konkretisiert. Der LAN-Footer verlinkt gekennzeichnete Vorschauen; die Seiten bleiben Entwürfe. Prüfhinweise bleiben im Editor, Veröffentlichungsschutz bleibt aktiv. Produktionsseite weiterhin separat freigeben.
+
+
+## Version 1.8.2 – Rechtstexte und Freigabeprüfung
+
+Die bestätigte Serverregion Deutschland und Vertragsinhaberschaft sind in der
+Datenschutzvorlage berücksichtigt. Die persönliche Mandatswebsite, die
+organschaftliche Stadtratsarbeit und das eigene Bewerbungsverfahren werden
+unterschieden. Impressum und Stellenanzeige haben ebenfalls interne
+Freigabehinweise; insbesondere ist die städtische Mailadresse für Bewerbungen
+noch ausdrücklich zu klären. Der WordPress-Bereich **Stadtrat → Übersicht**
+zeigt die markierten offenen Prüfpunkte je Entwurf. Die drei LAN-Vorschauen
+bleiben ohne Veröffentlichung erreichbar. Bereits veröffentlichte Seiten
+werden nicht automatisch geändert. Keine DNS- oder Produktivänderung durch
+dieses Update.
+
+Die Browser-Tests überprüfen auf der isolierten Testinstallation auch
+Drittanbieter-HTTP-Requests, Cookies und lokalen Browserspeicher bei den
+anonym aufgerufenen Seiten. Diese Prüfungen ersetzen nicht den abschließenden
+Check der konkreten Produktivinstallation einschließlich Drittplugins.
