@@ -27,8 +27,42 @@ function stp_launch_email() {
     return stp_launch_link('lukas.kueffner@stadt.nuernberg.de','mailto:lukas.kueffner@stadt.nuernberg.de');
 }
 function stp_launch_contact() {
+    return stp_launch_lines(['Lukas Küffner','Ehrenamtlicher Stadtrat der Stadt Nürnberg für PIRATEN & Humanisten e.V.']).
+        stp_launch_lines(['Interne Ausschussgemeinschaft – Bunte AG','Stadtrat Nürnberg','z. Hd. Lukas Küffner','Theresienstraße 5','90403 Nürnberg']).
+        stp_launch_email().stp_launch_link('Telefon: 01567 8363792','tel:+4915678363792');
+}
+// Exact 1.7.0 blocks, used only to update untouched portions of already prepared drafts.
+function stp_launch_contact_170() {
     return stp_launch_lines(['Lukas Küffner','Ehrenamtlicher Stadtrat der Stadt Nürnberg für PIRATEN & Humanisten e.V.','Theresienstraße 5','90403 Nürnberg']).
         stp_launch_email().stp_launch_link('Telefon: 01567 8363792','tel:+4915678363792');
+}
+function stp_launch_billing_170() {
+    return stp_heading('Rechnungsanschrift für Mandatsangelegenheiten',2).
+        stp_paragraph('Für zuvor abgestimmte und beauftragte Lieferungen oder Leistungen für meine Stadtratsarbeit bitte folgende Rechnungsanschrift verwenden:').
+        stp_launch_lines(['Interne Ausschussgemeinschaft – Bunte AG','Stadtrat Nürnberg','z. Hd. Lukas Küffner','Theresienstraße 5','90403 Nürnberg']).
+        stp_paragraph('Die interne Ausschussgemeinschaft dient der Organisation der Stadtratsarbeit. Die Abrechnung erfolgt getrennt von Vereinsangelegenheiten über die hierfür vorgesehenen mandatsbezogenen Mittel; es handelt sich nicht um das Budget des Vereins. Die Anschrift begründet keine Bestellung, keine allgemeine Vertretungsmacht für die Stadt oder die Ausschussgemeinschaft und keine automatische Kostenübernahme. Bitte bei Unklarheiten vor der Auftragserteilung mit mir abstimmen.');
+}
+function stp_launch_migrate_address() {
+    if (get_option('stp_launch_address_171')) return true;
+    $map=stp_launch_page_map();
+    if (!$map) return true;
+    foreach (['impressum','datenschutz'] as $key) {
+        $id=$map[$key]??0;
+        if (!$id || get_post_type($id)!=='page' || get_post_status($id)!=='draft' || get_post_field('post_password',$id)) continue;
+        $old=get_post_field('post_content',$id);
+        if (substr_count($old,stp_launch_contact_170())!==1) continue;
+        // Don't remove or duplicate a separately edited billing section.
+        if ($key==='impressum' && substr_count($old,stp_launch_billing_170())!==1) continue;
+        $new=str_replace(stp_launch_contact_170(),stp_launch_contact(),$old);
+        if ($key==='impressum') $new=str_replace(stp_launch_billing_170(),'',$new);
+        $result=wp_update_post(wp_slash(['ID'=>$id,'post_content'=>$new]),true);
+        if (is_wp_error($result) || !$result) return is_wp_error($result)?$result:new WP_Error('stp_address','Anschrift konnte nicht aktualisiert werden.');
+    }
+    update_option('stp_launch_address_171',true,false);
+    return true;
+}
+function stp_launch_maybe_migrate_address() {
+    if (current_user_can('manage_options')) stp_launch_migrate_address();
 }
 function stp_imprint_blocks() {
     return stp_heading('Anbieter und inhaltlich Verantwortlicher',2).
@@ -37,10 +71,6 @@ function stp_imprint_blocks() {
         stp_paragraph('Für die journalistisch-redaktionellen Inhalte dieser Website verantwortlich: Lukas Küffner, Anschrift wie oben.').
         stp_heading('Persönliche Mandatswebsite',2).
         stp_paragraph('Dieses Angebot dokumentiert meine Tätigkeit als ehrenamtliches Mitglied des Nürnberger Stadtrats. Ich betreibe es in eigener Verantwortung. Es handelt sich weder um den offiziellen Internetauftritt der Stadt Nürnberg noch um die Website des Vereins PIRATEN & Humanisten e.V. Die Bezeichnung meiner politischen Zugehörigkeit macht den Verein nicht zum Anbieter.').
-        stp_heading('Rechnungsanschrift für Mandatsangelegenheiten',2).
-        stp_paragraph('Für zuvor abgestimmte und beauftragte Lieferungen oder Leistungen für meine Stadtratsarbeit bitte folgende Rechnungsanschrift verwenden:').
-        stp_launch_lines(['Interne Ausschussgemeinschaft – Bunte AG','Stadtrat Nürnberg','z. Hd. Lukas Küffner','Theresienstraße 5','90403 Nürnberg']).
-        stp_paragraph('Die interne Ausschussgemeinschaft dient der Organisation der Stadtratsarbeit. Die Abrechnung erfolgt getrennt von Vereinsangelegenheiten über die hierfür vorgesehenen mandatsbezogenen Mittel; es handelt sich nicht um das Budget des Vereins. Die Anschrift begründet keine Bestellung, keine allgemeine Vertretungsmacht für die Stadt oder die Ausschussgemeinschaft und keine automatische Kostenübernahme. Bitte bei Unklarheiten vor der Auftragserteilung mit mir abstimmen.').
         stp_heading('Transparenz der Finanzierung',2).
         stp_paragraph('Die Stadt stellt den Zusammenschlüssen von Stadtratsmitgliedern Mittel für ihre Geschäftsbedürfnisse bereit. Die Beschlussvorlage OBM/010/2026 zur Stadtratssitzung vom 17. Juni 2026 sieht einen jährlichen Verwendungsnachweis, die Einsicht in Belege durch die zuständigen städtischen Stellen und die Aufbewahrung nach § 69 KommHV-Doppik vor. Das mandatsbezogene Budget wird unabhängig von der Vereinsfinanzierung geführt.').
         stp_launch_link('Ratsinformationssystem: Vorlage OBM/010/2026','https://online-service2.nuernberg.de/buergerinfo/vo0050.asp?__kvonr=30141').
@@ -176,6 +206,8 @@ function stp_prepare_launch_pages() {
             $map[$key]=(int)$id;
             update_option('stp_launch_pages',$map,false);
         }
+        $address=stp_launch_migrate_address();
+        if (is_wp_error($address)) return $address;
         // Migrate only the plugin's exact original mailto link on active, managed pages.
         $ids=stp_page_map();
         $contacts=$ids?[$ids['home']??0,$ids['profil']??0]:[(int)get_option('stp_portal_page')];

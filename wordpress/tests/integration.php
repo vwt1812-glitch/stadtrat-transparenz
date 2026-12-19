@@ -187,7 +187,19 @@ stp_test(!is_wp_error(stp_prepare_launch_pages()),'Rechtliche Seiten und Stellen
 $launch=stp_launch_page_map();
 stp_test(count($launch)===3,'Drei native WordPress-Seiten für den Livegang');
 foreach ($launch as $key=>$id) stp_test(get_post_status($id)==='draft','Livegang-Seite bleibt Entwurf: '.$key);
-stp_test(strpos(get_post_field('post_content',$launch['impressum']),'Interne Ausschussgemeinschaft – Bunte AG')!==false && strpos(get_post_field('post_content',$launch['impressum']),'Theresienstraße 5')!==false,'Impressum enthält bestätigte separate Rechnungsanschrift');
+$imprint=get_post_field('post_content',$launch['impressum']);
+$privacy=get_post_field('post_content',$launch['datenschutz']);
+stp_test(substr_count($imprint,'Interne Ausschussgemeinschaft – Bunte AG')===1 && strpos($imprint,'Theresienstraße 5')!==false && strpos($imprint,'Rechnungsanschrift')===false,'Impressum enthält die Büroanschrift im Kontaktblock ohne gesonderte Rechnungsanschrift');
+stp_test(strpos($privacy,'Interne Ausschussgemeinschaft – Bunte AG')!==false,'Datenschutz verwendet dieselbe Anschrift');
+$old_imprint=str_replace(stp_launch_contact(),stp_launch_contact_170(),$imprint);
+$old_imprint=str_replace(stp_heading('Transparenz der Finanzierung',2),stp_launch_billing_170().stp_heading('Transparenz der Finanzierung',2),$old_imprint).stp_paragraph('Eigene redaktionelle Ergänzung.');
+$old_privacy=str_replace(stp_launch_contact(),stp_launch_contact_170(),$privacy);
+wp_update_post(wp_slash(['ID'=>$launch['impressum'],'post_content'=>$old_imprint]));
+wp_update_post(wp_slash(['ID'=>$launch['datenschutz'],'post_content'=>$old_privacy]));
+delete_option('stp_launch_address_171');
+stp_test(!is_wp_error(stp_launch_migrate_address()),'Bereits erstellte Entwürfe erhalten die korrigierte Anschrift');
+stp_test(get_post_field('post_content',$launch['impressum'])===$imprint.stp_paragraph('Eigene redaktionelle Ergänzung.') && get_post_field('post_content',$launch['datenschutz'])===$privacy,'Gezielte Migration erhält andere redaktionelle Inhalte');
+
 stp_test(strpos(get_post_field('post_content',$launch['stellen']),'16 € brutto')!==false && strpos(get_post_field('post_content',$launch['stellen']),'32 Stunden')!==false && strpos(get_post_field('post_content',$launch['stellen']),'Februar 2027')!==false,'Stellenanzeige enthält bestätigte Konditionen');
 stp_test(!stp_launch_job_url() && !stp_launch_imprint_url() && (int)get_option('wp_page_for_privacy_policy')===$before_privacy,'Keine ungeprüften Entwürfe öffentlich verlinkt');
 wp_update_post(['ID'=>$launch['datenschutz'],'post_status'=>'publish']);
