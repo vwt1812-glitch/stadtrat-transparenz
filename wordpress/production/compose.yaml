@@ -10,8 +10,8 @@ x-wp-env: &wp-env
     define('FORCE_SSL_ADMIN', true);
     define('DISALLOW_FILE_EDIT', true);
     define('WP_MEMORY_LIMIT', '128M');
-    if (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https') {
-        $_SERVER['HTTPS'] = 'on';
+    if (isset($$_SERVER['HTTP_X_FORWARDED_PROTO']) && $$_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https') {
+        $$_SERVER['HTTPS'] = 'on';
     }
 x-logs: &logs
   driver: local
