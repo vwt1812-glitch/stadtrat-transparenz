@@ -142,6 +142,8 @@ with sync_playwright() as pw:
                 assert 'Wahlvorschlag' not in page.locator('main').inner_text()
             if name=='Termine':
                 assert 'Interner Termin' not in page.locator('main').inner_text()
+                if page.locator('.stp-termine .stp-more summary').count():
+                    page.locator('.stp-termine .stp-more summary').click()
                 assert 'Schulbesuch im Rathaus' in page.locator('main').inner_text()
             if name=='Kontakt': assert page.locator('#mitmachen').count()==1
         page.goto(url+'#antraege',wait_until='domcontentloaded')
