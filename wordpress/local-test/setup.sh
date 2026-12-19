@@ -193,6 +193,9 @@ if (is_wp_error($result)) WP_CLI::error($result->get_error_message());
 $result=stp_prepare_launch_pages();
 if (is_wp_error($result)) WP_CLI::error($result);
 WP_CLI::log($result);
+$drafts=stp_prepare_launch_reports();
+if (is_wp_error($drafts)) WP_CLI::error($drafts);
+WP_CLI::log($drafts . " neue redaktionelle Berichtsentwürfe (nicht veröffentlicht).");
 '
 wp rewrite structure '/%postname%/'
 wp rewrite flush

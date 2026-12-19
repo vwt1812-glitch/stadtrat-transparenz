@@ -16,6 +16,13 @@ with sync_playwright() as pw:
         assert response and response.ok
         assert page.locator('body.stp-portal-landing.stp-multipage').count()==1
         assert page.locator('main h1').count()==1
+        assert page.title()=='Lukas Küffner – Stadtrat Nürnberg'
+        assert page.locator('meta[name=description]').count()==1
+        assert page.locator('meta[property="og:url"]').get_attribute('content')==url
+        share=page.locator('meta[property="og:image"]').get_attribute('content')
+        assert share.endswith('/assets/share.jpg')
+        share_response=page.request.get(share)
+        assert share_response.ok and 'image/jpeg' in share_response.headers.get('content-type','')
         portrait=page.locator('.stp-hero .stp-profile figure img')
         assert portrait.evaluate('img => img.complete && img.naturalWidth >= 720')
         assert portrait.evaluate('img => !/-[0-9]+x[0-9]+\\.webp/.test(img.currentSrc)'), 'Portrait must not use a historical thumbnail'

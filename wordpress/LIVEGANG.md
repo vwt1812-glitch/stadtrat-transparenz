@@ -1,5 +1,7 @@
 # Livegang der persönlichen Mandatswebsite
 
+**Ab Version 1.8.0:** Eine von der LAN-Testinstallation unabhängige, passwortgeschützte Produktionskopie lässt sich mit [der Produktionsanleitung](production/README.md) vorbereiten. Sie wird zunächst nicht öffentlich freigeschaltet.
+
 **Zieladresse:** `https://lukas.kueffners.de/`. Die Familiendomain wird bei STRATO verwaltet; die gewählte Subdomain kann später durch eine eigene Domain abgelöst werden. Ein Wechsel der Domain ändert nicht automatisch den Betreiber der Mandatswebsite.
 
 ## Redaktion und Freigabe

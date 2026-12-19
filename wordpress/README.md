@@ -176,3 +176,7 @@ Beim Update des Plugins bleiben bestehende Blockinhalte, Texte, Medien, Anträge
 - Ohne `ag-budget-transparency` bleibt die integrierte Budget-Darstellung mit redaktionell veröffentlichten Einzelbuchungen verfügbar.
 - Der in 1.7.9 vorbereitete separate Jahresreporter-Import wurde entfernt. Keine bestehenden WordPress-Daten oder API-Einstellungen werden gelöscht. Die separat installierte Budget-Erweiterung wird durch das LAN-Setup nicht ersetzt.
 
+
+## Version 1.8.0 – Vorbereitung des Livegangs
+
+Separate [Produktionsinstallation](production/README.md) mit eigenem Docker-Projekt, importierter LAN-Kopie, Vorschaupasswort und neuen Zugangsdaten; kein automatischer Livegang. Meta-Daten, Social-Media-Vorschaubild, Favicon und drei redaktionelle Berichtsentwürfe ergänzen das Portal.

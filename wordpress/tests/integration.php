@@ -338,4 +338,13 @@ stp_test(stp_launch_imprint_url() && stp_launch_privacy_url() && stp_launch_job_
 stp_test(strpos(stp_render_start(),'Zur Stellenausschreibung')!==false && strpos(stp_render_bewerbungsdatenschutz(),'Bewerbungsdaten')!==false,'Jobhinweis auf der Startseite und Datenschutzlink an der Ausschreibung');
 stp_test(count(stp_public_content_items())===6,'Stellenangebot und Rechtstexte sind keine RSS-Inhalte');
 stp_test(strpos(stp_render_antraege(),'stp-status-')!==false,'Antragsstatus als verständliche Textkennzeichnung');
+$before_reports=count(stp_public_content_items());
+stp_test(stp_prepare_launch_reports()===3,'Drei Berichtsentwürfe vorbereitet');
+$report_id=stp_find('stp_bericht','launch-draft:haushalt-2027');
+stp_test($report_id && get_post_status($report_id)==='draft','Bericht ohne redaktionelle Freigabe bleibt Entwurf');
+wp_update_post(['ID'=>$report_id,'post_title'=>'Eigener Berichtstitel']);
+stp_test(stp_prepare_launch_reports()===0 && get_the_title($report_id)==='Eigener Berichtstitel','Wiederholung überschreibt keine Berichte');
+stp_test(count(stp_public_content_items())===$before_reports,'Berichtsentwürfe erscheinen nicht im RSS');
+$meta=stp_seo_info(get_post(stp_page_map()['home']));
+stp_test($meta['title']==='Lukas Küffner – Stadtrat Nürnberg' && $meta['url']===home_url('/'),'Startseite erhält Website-Titel und kanonische Vorschauadresse');
 echo "ALLE TESTS BESTANDEN\n";

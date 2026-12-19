@@ -119,6 +119,44 @@ jobs:
           name: stadtrat-design-vorschau
           path: ${{ runner.temp }}/stadtrat-browser
           if-no-files-found: ignore
+      - name: Produktionskopie mit synthetischer Budget-Anbindung prüfen
+        env:
+          STP_TEST_DIR: ${{ runner.temp }}/stadtrat-wordpress-test
+          STP_PROD_DIR: ${{ runner.temp }}/stadtrat-wordpress-production
+          STP_PROD_YES: "1"
+          STP_PROD_PORT: "18780"
+        run: |
+          cd "$STP_TEST_DIR"
+          docker compose -p stadtrat-wp-test exec -T wordpress sh -ec 'mkdir -p /var/www/html/wp-content/plugins/ag-budget-transparency; cat > /var/www/html/wp-content/plugins/ag-budget-transparency/ag-budget-transparency.php' < "$GITHUB_WORKSPACE/wordpress/tests/ag-budget-production-fixture.php"
+          docker compose -p stadtrat-wp-test run --rm --no-deps -T cli plugin activate ag-budget-transparency
+          docker compose -p stadtrat-wp-test run --rm --no-deps -T cli option update stp_fixture_spent 543210
+          cd "$GITHUB_WORKSPACE"
+          bash wordpress/production/prepare.sh
+          test -f "$STP_PROD_DIR/.stadtrat-production-ready"
+          test ! -f "$STP_PROD_DIR/.budget-review-required"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18780/)" = 401
+          curl -fsS -D "$RUNNER_TEMP/prod-headers" -u "vorschau:$(cat "$STP_PROD_DIR/.preview-password")" http://127.0.0.1:18780/ > "$RUNNER_TEMP/prod-home"
+          grep -q '5.432,10' "$RUNNER_TEMP/prod-home"
+          grep -q 'og:image' "$RUNNER_TEMP/prod-home"
+          grep -q 'https://lukas.kueffners.de' "$RUNNER_TEMP/prod-home"
+          ! grep -q 'Lokale Vorschau' "$RUNNER_TEMP/prod-home"
+          grep -i 'x-robots-tag:.*noindex' "$RUNNER_TEMP/prod-headers"
+          curl -fsS -u "vorschau:$(cat "$STP_PROD_DIR/.preview-password")" http://127.0.0.1:18780/feed/stadtratsarbeit/ > "$RUNNER_TEMP/prod-feed.xml"
+          python3 -c 'import sys,xml.etree.ElementTree as ET; assert len(ET.parse(sys.argv[1]).getroot().findall("./channel/item"))==6' "$RUNNER_TEMP/prod-feed.xml"
+          cd "$STP_PROD_DIR"
+          docker compose -p stadtrat-wp-prod exec -T wordpress test ! -f /var/www/html/wp-content/mu-plugins/stp-local-test.php
+          docker compose -p stadtrat-wp-prod run --rm --no-deps -T cli eval 'if (wp_get_environment_type()!=="production" || get_option("blog_public")!=0 || stp_ag_budget_summary()["spent_cents"]!==543210 || get_option("stp_local_test_ready") || !stp_find("stp_bericht","launch-draft:haushalt-2027")) WP_CLI::error("Produktionsprüfung fehlgeschlagen");'
+          bash "$GITHUB_WORKSPACE/wordpress/production/backup.sh"
+          test "$(find "$STP_PROD_DIR/backups" -name database.sql.gz | wc -l)" = 1
+      - name: Produktivkopie aufräumen
+        if: always()
+        env:
+          STP_PROD_DIR: ${{ runner.temp }}/stadtrat-wordpress-production
+        run: |
+          if [ -f "$STP_PROD_DIR/compose.yaml" ]; then
+            cd "$STP_PROD_DIR"
+            docker compose -p stadtrat-wp-prod down -v
+          fi
       - name: Teststack aufräumen
         if: always()
         env:
