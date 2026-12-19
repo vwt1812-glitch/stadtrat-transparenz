@@ -221,7 +221,7 @@ function stp_home_blocks() {
     $content .= stp_group(stp_heading('Anträge und Anfragen').stp_paragraph('Jeder Antrag und jede Anfrage – mit dem, was daraus geworden ist. Auch dann, wenn es nicht geklappt hat.').
         '<!-- wp:paragraph --><p>Quelle: <a href="https://online-service2.nuernberg.de/buergerinfo/ag0040.asp">Ratsinformationssystem der Stadt Nürnberg</a>.</p><!-- /wp:paragraph -->'.stp_shortcode_block('stadtrat_antraege'),'antraege','stp-section');
     $content .= stp_group(stp_heading('Berichte & Aktuelles').stp_shortcode_block('stadtrat_berichte'),'berichte','stp-section');
-    $content .= stp_group(stp_heading('Öffentliche Termine meiner Stadtratsarbeit').stp_paragraph('Hier stehen öffentliche Sitzungen und geprüfte Termine mit Bezug zu meiner Stadtratsarbeit. Private und vereinsbezogene Termine gehören nicht in diesen Kalender.').stp_shortcode_block('stadtrat_termine'),'termine','stp-section');
+    $content .= stp_group(stp_heading('Öffentliche Termine meiner Stadtratsarbeit').stp_paragraph('Hier stehen die öffentlichen Termine meiner Stadtratsarbeit, einschließlich Sitzungen, Gesprächen und weiteren mandatsbezogenen Veranstaltungen.').stp_shortcode_block('stadtrat_termine'),'termine','stp-section');
     $content .= stp_group(stp_heading('Geld & Budget').stp_paragraph('Die Aufwandsentschädigung erhalte ich persönlich. Das Arbeitsbudget steht mir ausschließlich für die Kosten meiner Stadtratsarbeit zur Verfügung.').stp_shortcode_block('stadtrat_budget'),'transparenz','stp-section');
     $content .= stp_group(stp_heading('Nürnberg soll sehen, was entschieden wird.').stp_paragraph('Eine Frage, eine Idee oder ein Thema, das in den Stadtrat gehört? Schreib mir oder ruf an.').stp_shortcode_block('stadtrat_sprechstunde').
         '<!-- wp:paragraph --><p><a href="mailto:lukas.kueffner@stadt.nuernberg.de">Thema einbringen</a> · <a href="tel:+4915678363792">01567 8363792</a></p><!-- /wp:paragraph -->','mitmachen','stp-section');
@@ -249,7 +249,7 @@ function stp_migrate_mandate_identity() {
         '>Aus dem Programm von PIRATEN &amp; Humanisten: Transparenz, Bildung, Beteiligung, Mobilität, soziale Stadt, Bürgerrechte und Open Source.</p>'=>'>Schwerpunkte meiner Arbeit im Nürnberger Stadtrat: Transparenz, Bildung, Beteiligung, Mobilität, soziale Stadt, Bürgerrechte und Open Source.</p>',
         '>Mein Stadtratsalltag – sichtbar statt versteckt.</h1>'=>'>Öffentliche Termine meiner Stadtratsarbeit</h1>',
         '>Mein Stadtratsalltag – sichtbar statt versteckt.</h2>'=>'>Öffentliche Termine meiner Stadtratsarbeit</h2>',
-        '>Sitzungen, Ausschüsse, Vorbereitungen und Gespräche. Nicht jeder Termin ist öffentlich – der Kalender zeigt vor allem, woran ich arbeite.</p>'=>'>Hier stehen öffentliche Sitzungen und geprüfte Termine mit Bezug zu meiner Stadtratsarbeit. Private und vereinsbezogene Termine gehören nicht in diesen Kalender.</p>',
+        '>Sitzungen, Ausschüsse, Vorbereitungen und Gespräche. Nicht jeder Termin ist öffentlich – der Kalender zeigt vor allem, woran ich arbeite.</p>'=>'>Hier stehen die öffentlichen Termine meiner Stadtratsarbeit, einschließlich Sitzungen, Gesprächen und weiteren mandatsbezogenen Veranstaltungen.</p>',
     ];
     foreach (array_unique(array_filter($ids)) as $id) {
         if (get_post_type($id)!=='page' || !in_array(get_post_status($id),['draft','publish'],true) || get_post_field('post_password',$id) || get_page_template_slug($id)!=='stp-portal.php') continue;
@@ -292,7 +292,8 @@ function stp_maybe_migrate_mandate_identity() {
     if (!current_user_can('manage_options')) return;
     if (is_wp_error(stp_migrate_mandate_identity())) return;
     if (is_wp_error(stp_migrate_profile_social_links())) return;
-    stp_migrate_profile_identity_178();
+    if (is_wp_error(stp_migrate_profile_identity_178())) return;
+    stp_migrate_budget_calendar_179();
 }
 
 // Correct the exported 1.7.7 wording even on existing WordPress installations.
@@ -317,5 +318,49 @@ function stp_migrate_profile_identity_178() {
         if (is_wp_error($result) || !$result) return is_wp_error($result)?$result:new WP_Error('stp_profile_identity_update','Profiltext konnte nicht aktualisiert werden.');
     }
     if ($valid) update_option('stp_profile_identity_178',true,false);
+    return true;
+}
+
+// Correct legacy budget wording in the active portal and saved budget explanation.
+// This does not rewrite other editorial text or amounts.
+function stp_budget_legacy_copy($text) {
+    return str_ireplace([
+        'geregelter Anteil von PIRATEN und Humanisten e.V. innerhalb der Bunten AG',
+        'geregelter Anteil von PIRATEN & Humanisten e.V. innerhalb der Bunten AG',
+        'geregelter Anteil von PIRATEN &amp; Humanisten e.V. innerhalb der Bunten AG',
+        'Unser Anteil am Budget der Bunten AG',
+        'Unser Anteil am AG-Arbeitsbudget',
+        'Mein Anteil am AG-Arbeitsbudget',
+        'Hier stehen öffentliche Sitzungen und geprüfte Termine mit Bezug zu meiner Stadtratsarbeit. Private und vereinsbezogene Termine gehören nicht in diesen Kalender.',
+    ],[
+        'Mein Anteil am Arbeitsbudget der Bunten AG für meine Stadtratsarbeit',
+        'Mein Anteil am Arbeitsbudget der Bunten AG für meine Stadtratsarbeit',
+        'Mein Anteil am Arbeitsbudget der Bunten AG für meine Stadtratsarbeit',
+        'Mein Anteil am Budget der Bunten AG',
+        'Mein Anteil am Arbeitsbudget der Bunten AG',
+        'Mein Anteil am Arbeitsbudget der Bunten AG',
+        'Hier stehen die öffentlichen Termine meiner Stadtratsarbeit, einschließlich Sitzungen, Gesprächen und weiteren mandatsbezogenen Veranstaltungen.',
+    ],(string)$text);
+}
+function stp_migrate_budget_calendar_179() {
+    if (get_option('stp_budget_calendar_179')) return true;
+    $map=stp_page_map();
+    $ids=$map?[$map['home']??0,$map['transparenz']??0,$map['termine']??0]:[(int)get_option('stp_portal_page')];
+    $valid=false;
+    foreach (array_unique(array_filter($ids)) as $id) {
+        if (get_post_type($id)!=='page' || !in_array(get_post_status($id),['draft','publish'],true) || get_post_field('post_password',$id) || get_page_template_slug($id)!=='stp-portal.php') continue;
+        $valid=true;
+        $old=get_post_field('post_content',$id); $new=stp_budget_legacy_copy($old);
+        if ($old!==$new) {
+            $result=wp_update_post(wp_slash(['ID'=>$id,'post_content'=>$new]),true);
+            if (is_wp_error($result) || !$result) return is_wp_error($result)?$result:new WP_Error('stp_budget_copy','Budgettext konnte nicht geändert werden.');
+        }
+    }
+    $b=get_option('stp_budget');
+    if (is_array($b) && isset($b['text'])) {
+        $new=stp_budget_legacy_copy($b['text']);
+        if ($new!==$b['text']) { $b['text']=$new; update_option('stp_budget',$b,false); }
+    }
+    if ($valid) update_option('stp_budget_calendar_179',true,false);
     return true;
 }

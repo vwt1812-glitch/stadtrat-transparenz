@@ -143,10 +143,12 @@ function stp_summary($post) {
     return wp_trim_words($post->post_excerpt ?: stp_text($post), 85);
 }
 function stp_budget() {
-    return wp_parse_args(get_option('stp_budget', []), [
+    $b=wp_parse_args(get_option('stp_budget', []), [
         'stand'=>'', 'seit'=>'', 'anspruch'=>0, 'anspruch_stand'=>'', 'entschaedigung'=>0,
         'ausgezahlt'=>0, 'text'=>'', 'geplant'=>'',
     ]);
+    if (function_exists('stp_budget_legacy_copy')) $b['text']=stp_budget_legacy_copy($b['text']);
+    return $b;
 }
 // One-time correction for the imported Lukas Küffner portal. Do not overwrite any
 // differently entered monthly amount, recorded payment, expense or other editorial data.

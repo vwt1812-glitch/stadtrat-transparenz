@@ -34,6 +34,8 @@ jobs:
         run: find wordpress -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: JavaScript-Syntax prüfen
         run: node --check wordpress/stadtrat-transparenz/assets/portal.js
+      - name: Actual-Budget-Export prüfen
+        run: python3 wordpress/tests/actual-budget.py
       - name: WordPress-Testinstallation
         run: |
           curl -fsSL https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar -o "$RUNNER_TEMP/wp-cli.phar"

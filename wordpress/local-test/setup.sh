@@ -186,6 +186,8 @@ $result=stp_migrate_profile_social_links();
 if (is_wp_error($result)) WP_CLI::error($result->get_error_message());
 $result=stp_migrate_profile_identity_178();
 if (is_wp_error($result)) WP_CLI::error($result->get_error_message());
+$result=stp_migrate_budget_calendar_179();
+if (is_wp_error($result)) WP_CLI::error($result->get_error_message());
 $result=stp_prepare_launch_pages();
 if (is_wp_error($result)) WP_CLI::error($result);
 WP_CLI::log($result);

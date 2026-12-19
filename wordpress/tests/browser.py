@@ -21,22 +21,16 @@ with sync_playwright() as pw:
         assert portrait.evaluate('img => !/-[0-9]+x[0-9]+\\.webp/.test(img.currentSrc)'), 'Portrait must not use a historical thumbnail'
         assert page.locator('.stp-hero h1').evaluate("e => getComputedStyle(e).hyphens === 'none'")
         assert page.locator('.stp-header-logo, .stp-footer-logo').count()==0
-        logo=page.locator('.stp-hero .stp-affiliation-logo')
-        assert logo.is_visible() and logo.evaluate('img => img.complete && img.naturalWidth > 0')
-        assert logo.bounding_box()['width']<=120
+        assert page.locator('.stp-affiliation-logo').count()==0
         identity=page.locator('.stp-hero .stp-profile-identity')
         assert identity.count()==1 and 'Stadtrat für PIRATEN & Humanisten e.V.' in identity.inner_text()
         assert 'Wahlvorschlag' not in page.locator('main').inner_text()
-        assert identity.locator('h2').count()==1 and identity.locator('.stp-affiliation-logo').count()==1
         if width<=600:
             assert identity.bounding_box()['width']>width*.75
             assert identity.bounding_box()['y']+identity.bounding_box()['height']<=portrait.bounding_box()['y']+1
-        assert logo.bounding_box()['x']>=identity.locator('h2').bounding_box()['x']+identity.locator('h2').bounding_box()['width']-1
-        assert page.locator('header .stp-affiliation-logo, footer .stp-affiliation-logo').count()==0
         for label,href in [('Mastodon','https://piraten-partei.social/@vwt1812'),('X','https://x.com/vwt1812'),('Instagram','https://instagram.com/vwt1812'),('Bluesky','https://bsky.app/profile/vwt1812.bsky.social')]:
             assert page.locator('.stp-profile').get_by_role('link',name=label,exact=True).get_attribute('href')==href
         assert 'Meine Arbeit im Nürnberger Stadtrat' in page.locator('main h1').inner_text()
-        assert 'Parteitag PdH' not in page.locator('main').inner_text()
         if width>1060:
             assert page.locator('#stp-primary-nav').is_visible()
             bounds=page.locator('.stp-hero .stp-profile figure').bounding_box()
@@ -65,6 +59,7 @@ with sync_playwright() as pw:
         assert not page.locator('footer').get_by_role('link',name='Impressum',exact=True).count(), 'Impressumsentwurf bleibt intern'
         assert '1.000 €' in page.locator('.stp-ueberblick').inner_text()
         assert '1.050 €' not in page.locator('.stp-ueberblick').inner_text()
+        assert 'Ausgabenstand noch nicht übernommen' in page.locator('.stp-ueberblick').inner_text()
         assert page.locator('.stp-motion').count()==0, 'Full archive should not be on homepage'
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'Home overflow {width}'
         nav=page.locator('#stp-primary-nav')
@@ -138,7 +133,7 @@ with sync_playwright() as pw:
             if name=='Transparenz':
                 assert page.locator('.stp-affiliation-logo').count()==0
                 assert '1.000 €' in page.locator('.stp-budget').inner_text()
-                assert 'Dieses Budget steht mir für die Kosten meiner Stadtratsarbeit zur Verfügung.' in page.locator('.stp-budget').inner_text()
+                assert 'Dieser Anteil steht mir als Stadtrat für meine Mandatsarbeit zur Verfügung.' in page.locator('.stp-budget').inner_text()
                 assert 'verein' not in page.locator('.stp-budget').inner_text().lower()
                 assert 'PIRATEN & Humanisten' not in page.locator('.stp-budget').inner_text()
                 assert 'Stand Monatsanspruch: Dezember 2026' in page.locator('.stp-budget').inner_text()
@@ -146,8 +141,8 @@ with sync_playwright() as pw:
                 assert page.locator('.stp-about-profile .stp-profile-identity').count()==1
                 assert 'Wahlvorschlag' not in page.locator('main').inner_text()
             if name=='Termine':
-                assert 'Parteitag PdH' not in page.locator('main').inner_text()
-                assert 'Energy Konzert' not in page.locator('main').inner_text()
+                assert 'Interner Termin' not in page.locator('main').inner_text()
+                assert 'Schulbesuch im Rathaus' in page.locator('main').inner_text()
             if name=='Kontakt': assert page.locator('#mitmachen').count()==1
         page.goto(url+'#antraege',wait_until='domcontentloaded')
         page.wait_for_url(urls['Anträge'])

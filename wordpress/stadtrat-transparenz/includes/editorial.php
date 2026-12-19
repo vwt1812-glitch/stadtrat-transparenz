@@ -340,9 +340,8 @@ function stp_profile_full_portrait($html, $block) {
 }
 
 
-/** Render the name, mandate and affiliation as one identity unit. The original
- * paragraph remains editable; only documented default variants are recognized. */
-function stp_profile_affiliation_logo($html, $block) {
+/** Render the name and mandate as one restrained, text-only identity unit. */
+function stp_profile_identity_text($html, $block) {
     $classes=preg_split('/\s+/', $block['attrs']['className']??'', -1, PREG_SPLIT_NO_EMPTY);
     if (!in_array('stp-profile',$classes,true)) return $html;
     $roles=[
@@ -353,9 +352,8 @@ function stp_profile_affiliation_logo($html, $block) {
     foreach ($roles as $role) {
         $pattern='~(<h2\b[^>]*>Lukas Küffner</h2>)\s*<p(?:\s[^>]*)?>'.preg_quote($role,'~').'</p>~u';
         if (preg_match_all($pattern,$html)!==1) continue;
-        $logo='<span class="stp-affiliation-mark"><img class="stp-affiliation-logo" src="'.esc_url(STP_URL.'assets/logo.png').'" alt="" width="1323" height="341"></span>';
-        return preg_replace_callback($pattern,function($match) use($logo) {
-            return '<div class="stp-profile-identity"><div class="stp-profile-identity-text">'.$match[1].'<p class="stp-profile-role">Stadtrat für PIRATEN &amp; Humanisten e.V.<br><span>Seit Mai 2026</span></p></div>'.$logo.'</div>';
+        return preg_replace_callback($pattern,function($match) {
+            return '<div class="stp-profile-identity"><div class="stp-profile-identity-text">'.$match[1].'<p class="stp-profile-role">Stadtrat für PIRATEN &amp; Humanisten e.V.<br><span>Seit Mai 2026</span></p></div></div>';
         },$html,1);
     }
     return $html;

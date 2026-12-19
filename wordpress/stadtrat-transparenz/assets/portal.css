@@ -694,7 +694,7 @@ body.stp-portal-page {--stp-header-height:80px;}
 }
 
 
-/* 1.7.8: a single, deliberate name and affiliation lockup. */
+/* 1.7.9: restrained text-only name and mandate. */
 .stp-portal-page .stp-profile .stp-profile-identity {
     display:flex;align-items:center;justify-content:space-between;gap:12px;
     min-width:0;margin-block:1.1rem .7rem;padding-bottom:.7rem;
@@ -709,13 +709,6 @@ body.stp-portal-page {--stp-header-height:80px;}
     color:var(--stp-ink);font-weight:550;font-size:.86rem;line-height:1.4;margin:0;padding:0;
 }
 .stp-portal-page .stp-profile-role span {color:var(--stp-secondary);font-weight:400;font-size:.82rem;}
-.stp-portal-page .stp-affiliation-mark {
-    flex:0 0 auto;display:flex;align-items:center;justify-content:center;
-    padding:6px 7px;background:#191b20;border-radius:4px;max-width:36%;
-}
-.stp-portal-page .stp-affiliation-logo {
-    display:block;width:118px;height:auto;max-width:100%;object-fit:contain;
-}
 .stp-portal-page .stp-hero .stp-profile > .stp-profile-identity {
     grid-row:2;align-self:start;margin:0 0 .7rem;padding:0 0 .7rem;
 }
@@ -739,6 +732,4 @@ body.stp-portal-page {--stp-header-height:80px;}
     .stp-portal-page .stp-profile .stp-profile-identity h2 {font-size:1.2rem;}
     .stp-portal-page .stp-profile .stp-profile-identity .stp-profile-role {font-size:.77rem;}
     .stp-portal-page .stp-profile-role span {font-size:.74rem;}
-    .stp-portal-page .stp-affiliation-logo {width:102px;}
-    .stp-portal-page .stp-affiliation-mark {padding:5px 6px;max-width:38%;}
 }

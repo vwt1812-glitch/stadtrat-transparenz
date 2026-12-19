@@ -17,25 +17,17 @@ function stp_berlin() { return new DateTimeZone('Europe/Berlin'); }
 function stp_event_time($value) {
     try { return new DateTimeImmutable($value, stp_berlin()); } catch (Exception $e) { return null; }
 }
-// Titles of known municipal bodies in the imported calendar. Other events
-// are public only after the mandate administrator reviews the particular entry.
-function stp_council_event($event) {
-    return preg_match('~^(?:Sitzung des Stadtrates(?: \(Etat\)| \(festliche Sondersitzung\))?|Sitzung des (?:Bau- und Vergabeausschusses|Bildungsausschusses|Schulausschusses|Personal- und Organisationsausschusses|Werkausschusses Frankenstadion Nürnberg \(FSN\)|Werkausschusses Stadtentwässerung und Umweltanalytik Nürnberg \(SUN\))|Sitzung der Sportkommission|gemeinsame Sitzung des (?:Bildungsausschusses und des Jugendhilfeausschusses|Jugendhilfeausschusses und des Bildungsausschusses))$~iuD', $event['title']??'')===1;
-}
-function stp_event_review_key($event) {
-    return hash('sha256',wp_json_encode([$event['title']??'', $event['location']??'', $event['start']??'', $event['end']??'', $event['allDay']??false]));
-}
-function stp_event_is_public($event, $approved) {
-    if (($event['title']??'')==='Interner Termin') return false;
-    return stp_council_event($event) || in_array(stp_event_review_key($event),$approved,true);
+// The source calendar is curated by the mandate owner. Preserve only the explicit
+// private/confidential protection; no title allowlist or per-event approval.
+function stp_event_is_public($event) {
+    return ($event['title']??'')!=='Interner Termin' && !in_array(strtoupper((string)($event['class']??'')),['PRIVATE','CONFIDENTIAL'],true);
 }
 function stp_events($now = null, $public_only = true) {
     $data = get_option('stp_calendar', []);
     $now = $now ?? time();
     $events = [];
-    $approved=(array)get_option('stp_mandate_approved_events',[]);
     foreach ($data['events'] ?? [] as $event) {
-        if ($public_only && !stp_event_is_public($event,$approved)) continue;
+        if ($public_only && !stp_event_is_public($event)) continue;
         $start = stp_event_time($event['start']);
         $end = empty($event['end']) ? ($event['allDay'] && $start ? $start->modify('+1 day') : $start) : stp_event_time($event['end']);
         if (!$start || !$end || $end->getTimestamp() <= $now) continue;
@@ -180,18 +172,18 @@ function stp_render_antraege() {
     return $out.'<p class="stp-filter-empty stp-empty" hidden>Keine passenden Anträge gefunden.</p><button class="stp-load-more" type="button" hidden>Weitere Anträge anzeigen</button>';
 }
 function stp_render_budget() {
-    $b = stp_budget(); $spent = stp_spent();
+    $b = stp_budget(); $snapshot=stp_actual_latest_snapshot(); $manual=stp_posts('stp_ausgabe'); $spent=stp_spent();
     $out = '<div class="stp-metrics"><article><small>Aufwandsentschädigung · monatlich</small><strong>'.esc_html(stp_euro($b['entschaedigung'])).'</strong><p>Persönliches Einkommen als Stadtrat.</p></article>'.
-        '<article><small>Mein Arbeitsbudget · monatlich</small><strong>'.esc_html(stp_euro($b['anspruch'])).'</strong><p>Dieses Budget steht mir für die Kosten meiner Stadtratsarbeit zur Verfügung. Die Mittel sind zweckgebunden und werden über die interne Ausschussgemeinschaft abgerechnet.</p>'.($b['anspruch_stand']?'<small>Stand Monatsanspruch: '.esc_html($b['anspruch_stand']).'</small>':'').'</article></div>'.
+        '<article><small>Mein Anteil am Arbeitsbudget der Bunten AG · monatlich</small><strong>'.esc_html(stp_euro($b['anspruch'])).'</strong><p>Dieser Anteil steht mir als Stadtrat für meine Mandatsarbeit zur Verfügung. Die Mittel sind zweckgebunden und werden über die interne Ausschussgemeinschaft abgerechnet.</p>'.($b['anspruch_stand']?'<small>Stand Monatsanspruch: '.esc_html($b['anspruch_stand']).'</small>':'').'</article></div>'.
         '<div class="stp-budget-card"><small>Stand Auszahlungsangaben · '.esc_html($b['stand'] ?: 'Noch nicht angegeben').'</small>'.
-        '<h3>Erfasste Ausgaben: '.esc_html(stp_euro($spent)).'</h3>'.
-        ($b['ausgezahlt'] > 0 ? '<div class="stp-budget-progress"><progress max="'.esc_attr($b['ausgezahlt']).'" value="'.esc_attr(min($spent,$b['ausgezahlt'])).'" aria-label="Ausgaben bezogen auf ausgezahltes Arbeitsbudget"></progress><small>'.esc_html(stp_euro($spent).' ausgegeben · '.stp_euro($b['ausgezahlt']).' ausgezahlt').'</small></div>' : '').
+        '<h3>'.esc_html(stp_budget_expense_summary()).'</h3>'.
+        (!$snapshot && $manual && $b['ausgezahlt'] > 0 ? '<div class="stp-budget-progress"><progress max="'.esc_attr($b['ausgezahlt']).'" value="'.esc_attr(min($spent,$b['ausgezahlt'])).'" aria-label="Ausgaben bezogen auf ausgezahltes Arbeitsbudget"></progress><small>'.esc_html(stp_euro($spent).' ausgegeben · '.stp_euro($b['ausgezahlt']).' ausgezahlt').'</small></div>' : '').
         '<p>'.esc_html($b['text']).'</p>'.
         '<dl>'.($b['seit']?'<div><dt>Budgetanspruch besteht seit</dt><dd>'.esc_html($b['seit']).'</dd></div>':'').
         '<div><dt>Erfasste Auszahlungen zum angegebenen Stand</dt><dd>'.esc_html(stp_euro($b['ausgezahlt'])).'</dd></div>'.
-        '<div><dt>Summe erfasster Ausgaben</dt><dd>'.esc_html(stp_euro($spent)).'</dd></div>'.
+        ($snapshot?'<div><dt>Ausgaben laut Buchhaltung · '.esc_html((string)$snapshot['year']).'</dt><dd>'.esc_html(stp_euro($snapshot['spent_cents'])).'</dd></div><div><dt>Stand der Buchhaltung</dt><dd>'.esc_html(stp_date_label($snapshot['period_end'])).'</dd></div>':($manual?'<div><dt>Summe veröffentlichter Einzelbuchungen</dt><dd>'.esc_html(stp_euro($spent)).'</dd></div>':'')).
         ($b['geplant']?'<div><dt>Geplante Verwendung</dt><dd>'.esc_html($b['geplant']).'</dd></div>':'').'</dl>';
-    $out.='<p class="stp-muted">Die Summen berücksichtigen ausschließlich veröffentlichte und erfasste Ausgaben. Sie sind kein Nachweis über sämtliche tatsächlich angefallenen Kosten.</p></div>';
+    $out.='<p class="stp-muted">'.($snapshot?'Die Buchhaltungssumme enthält die meinem Budget zugeordneten, nicht vorgemerkten Ausgaben bis zum Stichtag. Veröffentlichte Einzelbuchungen unten sind eine separate redaktionelle Auswahl und werden nicht hinzugerechnet.':'Die Buchhaltungssumme wurde noch nicht übernommen. Veröffentlichte Einzelbuchungen sind keine vollständige Ausgabenbilanz.').'</p></div>';
     $expenses = stp_dated_posts('stp_ausgabe');
     $url=stp_public_page_url(stp_page_map()['transparenz']??0);
     $years=[];
@@ -203,7 +195,7 @@ function stp_render_budget() {
     $year=stp_request_string('ausgabenjahr','alle');
     if ($year!=='alle' && !isset($years[$year])) $year='alle';
     $out.='<section class="stp-editorial-section stp-expenses" id="ausgaben"><h3>Einzelne Ausgaben</h3>';
-    if (!$expenses) return $out.'<p>Noch keine Ausgaben veröffentlicht.</p></section>';
+    if (!$expenses) return $out.'<p>Noch keine einzelnen Buchungen veröffentlicht.</p></section>';
     if ($url && $years) {
         $out.='<nav class="stp-topic-nav" aria-label="Ausgabenjahr">';
         foreach (['alle'=>'Gesamt']+$years as $value=>$label) $out.='<a href="'.esc_url(add_query_arg('ausgabenjahr',(string)$value,$url)).'#ausgaben"'.((string)$value===$year?' aria-current="page"':'').'>'.esc_html($label).'</a>';
@@ -249,7 +241,7 @@ function stp_render_ueberblick() {
         ['#termine',$n,'Termine in 30 Tagen',$events?'Nächster: '.stp_event_label($events[0],false):'Keine kommenden Termine'],
         ['#antraege',count($motions),'Anträge und Anfragen',count(array_filter($motions,function($p){return stp_status(stp_meta($p->ID,'status'))==='offen';})).' offen'],
         ['#ausschuesse',count($committees),'Ausschüsse & Kommissionen','Mitgliedschaften'],
-        ['#transparenz',stp_euro($b['anspruch']),'Mandatsbezogenes Arbeitsbudget monatlich','Erfasste Ausgaben: '.stp_euro(stp_spent())],
+        ['#transparenz',stp_euro($b['anspruch']),'Mein Arbeitsbudget monatlich',stp_budget_expense_summary()],
     ];
     $h = '<div class="stp-metrics">';
     foreach ($cards as [$anchor,$value,$label,$sub]) $h .= '<a class="stp-metric" href="'.esc_url(stp_section_url(substr($anchor,1))).'"><strong>'.esc_html($value).'</strong><span>'.esc_html($label).'</span>'.($sub?'<small>'.esc_html($sub).'</small>':'').'</a>';

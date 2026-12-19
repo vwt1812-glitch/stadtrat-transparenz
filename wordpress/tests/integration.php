@@ -27,9 +27,9 @@ $custom_profile=$profile_block;
 $custom_profile['innerBlocks'][0]['attrs']['id']=$portrait_id+1;
 stp_test(stp_profile_full_portrait($legacy_portrait,$custom_profile)===$legacy_portrait,'Andere redaktionelle Bildauswahl wird nicht ersetzt');
 $affiliation='<h2 class="wp-block-heading">Lukas Küffner</h2><p>Stadtrat seit Mai 2026 · Wahlvorschlag: PIRATEN &amp; Humanisten e.V.</p>';
-$logo_html=stp_profile_affiliation_logo($affiliation,$profile_block);
-stp_test(strpos($logo_html,'stp-profile-identity')!==false && strpos($logo_html,'stp-affiliation-logo')!==false && strpos($logo_html,'<a ')===false && strpos($logo_html,'Wahlvorschlag')===false && strpos($logo_html,'Stadtrat für PIRATEN &amp; Humanisten e.V.')!==false,'Kleines nicht verlinktes Vereinslogo nur im sachlichen Profil');
-stp_test(stp_profile_affiliation_logo($affiliation,['attrs'=>['className'=>'stp-budget']])===$affiliation,'Kein Vereinslogo in der Budgetansicht');
+$logo_html=stp_profile_identity_text($affiliation,$profile_block);
+stp_test(strpos($logo_html,'stp-profile-identity')!==false && strpos($logo_html,'stp-affiliation-logo')===false && strpos($logo_html,'<a ')===false && strpos($logo_html,'Wahlvorschlag')===false && strpos($logo_html,'Stadtrat für PIRATEN &amp; Humanisten e.V.')!==false,'Sachliche Mandatsbezeichnung ohne Vereinslogo');
+stp_test(stp_profile_identity_text($affiliation,['attrs'=>['className'=>'stp-budget']])===$affiliation,'Kein Vereinslogo in der Budgetansicht');
 
 
 stp_test(stp_portal_id()===0,'Portalentwurf aktiviert kein Layout für andere Seiten');
@@ -203,30 +203,43 @@ stp_test(!in_array('ausgabe',array_column(stp_public_items()->get_data()['items'
 stp_test(strpos(stp_rss_document('stadtratsarbeit'),'Testausgabe')===false && count(stp_test_feed('stadtratsarbeit')->channel->item)===6,'Budget und neue RIS-Entwürfe bleiben aus den RSS-Feeds ausgeschlossen');
 wp_trash_post($expense);
 stp_test(stp_spent()===0 && strpos(stp_render_budget(),'Testausgabe')===false,'Unveröffentlichte Ausgaben ausgeschlossen');
-// Calendar imported from the user's source: only known council sessions or
-// fully reviewed individual entries are public, and private entries never are.
+// Calendar is curated at source. Non-official public events do not need approval.
 $calendar_snapshot=get_option('stp_calendar');
 $reviewed=['title'=>'Schulbesuch im Rathaus','location'=>'Rathaus','start'=>'2030-01-02','end'=>'2030-01-03','allDay'=>true];
 $official=array_merge($reviewed,['title'=>'Sitzung des Stadtrates']);
-$party=array_merge($reviewed,['title'=>'Parteitag PdH']);
+$other=array_merge($reviewed,['title'=>'Gespräch zur Kommunalpolitik']);
 $private_event=array_merge($reviewed,['title'=>'Interner Termin']);
-update_option('stp_calendar',['events'=>[$official,$party,$reviewed,$private_event]]);
-update_option('stp_mandate_approved_events',[stp_event_review_key($reviewed),stp_event_review_key($private_event)]);
+$confidential=array_merge($reviewed,['title'=>'Vertraulich','class'=>'CONFIDENTIAL']);
+update_option('stp_calendar',['events'=>[$official,$other,$reviewed,$private_event,$confidential]]);
 $public_events=stp_events(1);
-stp_test(count($public_events)===2 && in_array('Sitzung des Stadtrates',array_column($public_events,'title'),true) && in_array('Schulbesuch im Rathaus',array_column($public_events,'title'),true),'Parteitermine und private Termine bleiben verborgen; geprüfter Termin ist öffentlich');
+stp_test(count($public_events)===3 && in_array('Schulbesuch im Rathaus',array_column($public_events,'title'),true) && in_array('Gespräch zur Kommunalpolitik',array_column($public_events,'title'),true),'Alle öffentlichen Quelltermine ohne Einzelfreigabe; private bleiben verborgen');
 $changed=array_merge($reviewed,['location'=>'Anderer Ort']);
-stp_test(!stp_event_is_public($changed,[stp_event_review_key($reviewed)]),'Bei Terminänderung wird erneute Freigabe erforderlich');
+stp_test(stp_event_is_public($changed),'Änderung eines Tagestermins benötigt keine zusätzliche Freigabe');
 update_option('stp_calendar',$calendar_snapshot);
-delete_option('stp_mandate_approved_events');
 $calendar = stp_calendar_data(['events'=>[['title'=>'Geheim','location'=>'nicht öffentlich','allDay'=>true,'start'=>'2027-01-01','end'=>'2027-01-02','class'=>'PRIVATE']]]);
 stp_test($calendar['events'][0]['title']==='Interner Termin' && $calendar['events'][0]['location']==='', 'Privattermin redigiert');
 foreach (['antraege','ausschuesse','termine','budget','ueberblick','berichte','sprechstunde','start','arbeit','themen','presse','kontakt'] as $shortcode) {
     stp_test(strpos(do_shortcode('[stadtrat_'.$shortcode.']'),'stp-widget')!==false,'Shortcode '.$shortcode.' rendert');
 }
+// Imported accounting totals are independent of published manual expense posts.
+delete_option('stp_actual_snapshots');
+stp_test(strpos(stp_render_ueberblick(),'Ausgabenstand noch nicht übernommen')!==false && strpos(stp_render_budget(),'Erfasste Ausgaben: 0 €')===false,'Fehlender Buchhaltungsstand wird nicht als Null dargestellt');
+$agg=['schema_version'=>1,'year'=>(int)wp_date('Y'),'period_end'=>wp_date('Y-m-d'),'spent_cents'=>573421];
+stp_test(stp_import_actual_snapshot($agg)===true,'Datensparsamer Buchhaltungsstand importierbar');
+stp_test(strpos(stp_render_ueberblick(),'5.734,21 €')!==false && strpos(stp_render_budget(),'5.734,21 €')!==false,'Startseite und Transparenz zeigen dieselbe Ist-Summe');
+stp_test(is_wp_error(stp_import_actual_snapshot($agg+['private_note'=>'Nicht veröffentlichen'])) && stp_actual_latest_snapshot()===$agg,'Rohdaten werden abgewiesen; letzter Stand bleibt erhalten');
+$manual_id=wp_insert_post(['post_type'=>'stp_ausgabe','post_status'=>'publish','post_title'=>'Bereits in Actual enthalten']);
+stp_set($manual_id,'betrag',100000);
+stp_test(strpos(stp_budget_expense_summary(),'5.734,21 €')!==false,'Manuelle Einzelbuchungen werden nicht doppelt gezählt');
+wp_trash_post($manual_id);
+delete_option('stp_actual_snapshots');
+$old_copy='Geregelter Anteil von PIRATEN und Humanisten e.V. innerhalb der Bunten AG. Unser Anteil am Budget der Bunten AG.';
+$corrected=stp_budget_legacy_copy($old_copy);
+stp_test(stripos($corrected,'Humanisten')===false && strpos($corrected,'Mein Anteil am Budget der Bunten AG')!==false,'Konkrete alte Pi-Bezeichnungen werden korrigiert');
 $original_budget = get_option('stp_budget');
 stp_test(stp_budget()['anspruch']===100000 && stp_budget()['anspruch_stand']==='Dezember 2026','Neuimport: 1.000 Euro monatlicher Mandatsbudgetanspruch');
 stp_test(strpos(stp_render_ueberblick(),'1.000 €')!==false && strpos(stp_render_budget(),'1.000 €')!==false,'Startseite und Transparenz zeigen denselben aktuellen Anspruch');
-stp_test(strpos(stp_render_budget(),'Dieses Budget steht mir für die Kosten meiner Stadtratsarbeit zur Verfügung.')!==false && stripos(stp_render_budget(),'Verein')===false && stripos(stp_render_budget(),'PIRATEN &amp; Humanisten')===false && strpos(stp_render_budget(),'Stand Auszahlungsangaben · Oktober 2026')!==false,'Persönlicher Mandatsanspruch und früherer Auszahlungsstand eindeutig getrennt');
+stp_test(strpos(stp_render_budget(),'Dieser Anteil steht mir als Stadtrat für meine Mandatsarbeit zur Verfügung.')!==false && stripos(stp_render_budget(),'Verein')===false && stripos(stp_render_budget(),'PIRATEN &amp; Humanisten')===false && strpos(stp_render_budget(),'Stand Auszahlungsangaben · Oktober 2026')!==false,'Persönlicher Mandatsanspruch und früherer Auszahlungsstand eindeutig getrennt');
 // Existing installations should correct only the old rate, not financial records or custom texts.
 $legacy=$original_budget; $legacy['anspruch']=105000; unset($legacy['anspruch_stand']);
 $legacy['ausgezahlt']=123456; $legacy['text']='Eigener Redaktionstext'; $legacy['stand']='November 2026';
@@ -247,7 +260,7 @@ stp_test(strpos(stp_budget()['text'],'angegebenen Stand')!==false,'Veraltete Sta
 update_option('stp_budget',$original_budget);
 $b = stp_budget(); $b['ausgezahlt']=100000;
 update_option('stp_budget',$b);
-stp_test(strpos(stp_render_budget(),'<progress max="100000"')!==false,'Budget-Fortschritt basiert auf Auszahlungen');
+stp_test(strpos(stp_render_budget(),'<progress')===false,'Keine irreführende Fortschrittsanzeige ohne Ausgabenstand');
 update_option('stp_budget',$original_budget);
 // Launch preparation leaves all existing public/multi-page content alone apart from the agreed default contact migration.
 $before_privacy=(int)get_option('wp_page_for_privacy_policy');
