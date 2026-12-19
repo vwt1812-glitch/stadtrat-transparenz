@@ -185,7 +185,7 @@ function stp_budget_screen() {
       <tr><th><label for="stp-<?php echo esc_attr($key); ?>"><?php echo esc_html($label); ?></label></th>
       <td><input class="regular-text" name="<?php echo esc_attr($key); ?>" id="stp-<?php echo esc_attr($key); ?>" value="<?php echo esc_attr(in_array($key,['anspruch','entschaedigung','ausgezahlt'],true)?number_format($b[$key]/100,2,',',''):$b[$key]); ?>"></td></tr>
     <?php endforeach; ?>
-    <tr><th>Buchhaltung</th><td><?php echo esc_html(stp_budget_expense_summary()); ?> · Aktualisierung über den lokalen Actual-Reporter (siehe README).</td></tr>
+    <tr><th>Buchhaltung</th><td><?php echo esc_html(stp_budget_expense_summary()); ?> · Bei aktivem AG-Budget-Plugin: bestehende öffentliche Summen-API.</td></tr>
     <tr><th>Veröffentlichte Einzelbuchungen</th><td><?php echo esc_html(stp_euro(stp_spent())); ?> (separate redaktionelle Auswahl)</td></tr>
     </tbody></table><?php submit_button(); ?></form></div>
     <?php

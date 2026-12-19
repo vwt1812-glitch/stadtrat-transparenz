@@ -221,18 +221,37 @@ stp_test($calendar['events'][0]['title']==='Interner Termin' && $calendar['event
 foreach (['antraege','ausschuesse','termine','budget','ueberblick','berichte','sprechstunde','start','arbeit','themen','presse','kontakt'] as $shortcode) {
     stp_test(strpos(do_shortcode('[stadtrat_'.$shortcode.']'),'stp-widget')!==false,'Shortcode '.$shortcode.' rendert');
 }
-// Imported accounting totals are independent of published manual expense posts.
-delete_option('stp_actual_snapshots');
+// Reuse the external plugin's registered shortcode namespace and own data fetch.
 stp_test(strpos(stp_render_ueberblick(),'Ausgabenstand noch nicht übernommen')!==false && strpos(stp_render_budget(),'Erfasste Ausgaben: 0 €')===false,'Fehlender Buchhaltungsstand wird nicht als Null dargestellt');
-$agg=['schema_version'=>1,'year'=>(int)wp_date('Y'),'period_end'=>wp_date('Y-m-d'),'spent_cents'=>573421];
-stp_test(stp_import_actual_snapshot($agg)===true,'Datensparsamer Buchhaltungsstand importierbar');
-stp_test(strpos(stp_render_ueberblick(),'5.734,21 €')!==false && strpos(stp_render_budget(),'5.734,21 €')!==false,'Startseite und Transparenz zeigen dieselbe Ist-Summe');
-stp_test(is_wp_error(stp_import_actual_snapshot($agg+['private_note'=>'Nicht veröffentlichen'])) && stp_actual_latest_snapshot()===$agg,'Rohdaten werden abgewiesen; letzter Stand bleibt erhalten');
-$manual_id=wp_insert_post(['post_type'=>'stp_ausgabe','post_status'=>'publish','post_title'=>'Bereits in Actual enthalten']);
+require __DIR__.'/ag-budget-fixture.php';
+global $shortcode_tags;
+$original_shortcode=$shortcode_tags['stadtrat_budget'];
+$provider_render='StpAgBudgetFixture\\render';
+add_shortcode('ag_budget',$provider_render);
+add_shortcode('stadtrat_budget',$provider_render);
+$year=(int)wp_date('Y');
+$agg=['schemaVersion'=>1,'year'=>$year,'asOf'=>wp_date('Y-m-d').'T08:00:00Z','spentCents'=>573421,'monthlyCents'=>100000,'categories'=>[]];
+$GLOBALS['stp_ag_fixture_response']=['data'=>$agg,'stale'=>false];
+$GLOBALS['stp_ag_fixture_calls']=[];
+stp_test(stp_ag_budget_provider()!==null,'Vorhandenes AG-Budget-Plugin über den registrierten Shortcode gefunden');
+$overview=stp_render_ueberblick();
+$external=do_shortcode('[stadtrat_budget]');
+stp_test(strpos($overview,'5.734,21 €')!==false && strpos($external,'5.734,21 €')!==false && $GLOBALS['stp_ag_fixture_calls']===[$year,$year],'Startseite und Transparenz nutzen exakt denselben bestehenden Anbieter und das gleiche Jahr');
+stp_test(stripos($external,'Humanisten')===false && strpos($external,'Mein Anteil am Budget der Bunten AG')!==false,'Bekannte Budgetformulierungen auch in der fremden Shortcode-Ausgabe korrigiert');
+$manual_id=wp_insert_post(['post_type'=>'stp_ausgabe','post_status'=>'publish','post_title'=>'Bereits im Finanzportal enthalten']);
 stp_set($manual_id,'betrag',100000);
 stp_test(strpos(stp_budget_expense_summary(),'5.734,21 €')!==false,'Manuelle Einzelbuchungen werden nicht doppelt gezählt');
+$GLOBALS['stp_ag_fixture_response']=['data'=>$agg,'stale'=>true];
+stp_test(strpos(stp_budget_expense_summary(),'letzter verfügbarer Stand')!==false,'Gecachter veralteter Stand bleibt gekennzeichnet');
+$GLOBALS['stp_ag_fixture_response']=new WP_Error('network','Fehler');
+stp_test(stp_budget_expense_summary()==='Ausgabenstand derzeit nicht verfügbar','API-Fehler zeigt keine Null oder manuelle Summe');
+$GLOBALS['stp_ag_fixture_response']=['data'=>array_merge($agg,['year'=>$year-1])];
+stp_test(stp_ag_budget_summary()===null,'Falsches Berichtsjahr wird nicht übernommen');
+$GLOBALS['stp_ag_fixture_response']=['data'=>array_merge($agg,['spentCents'=>0])];
+stp_test(strpos(stp_budget_expense_summary(),'0 €')!==false,'Ein echter API-Nullbetrag ist gültig');
 wp_trash_post($manual_id);
-delete_option('stp_actual_snapshots');
+remove_shortcode('ag_budget');
+add_shortcode('stadtrat_budget',$original_shortcode);
 $old_copy='Geregelter Anteil von PIRATEN und Humanisten e.V. innerhalb der Bunten AG. Unser Anteil am Budget der Bunten AG.';
 $corrected=stp_budget_legacy_copy($old_copy);
 stp_test(stripos($corrected,'Humanisten')===false && strpos($corrected,'Mein Anteil am Budget der Bunten AG')!==false,'Konkrete alte Pi-Bezeichnungen werden korrigiert');

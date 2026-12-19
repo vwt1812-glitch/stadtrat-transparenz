@@ -172,7 +172,7 @@ function stp_render_antraege() {
     return $out.'<p class="stp-filter-empty stp-empty" hidden>Keine passenden Anträge gefunden.</p><button class="stp-load-more" type="button" hidden>Weitere Anträge anzeigen</button>';
 }
 function stp_render_budget() {
-    $b = stp_budget(); $snapshot=stp_actual_latest_snapshot(); $manual=stp_posts('stp_ausgabe'); $spent=stp_spent();
+    $b = stp_budget(); $snapshot=stp_ag_budget_summary(); $manual=stp_posts('stp_ausgabe'); $spent=stp_spent();
     $out = '<div class="stp-metrics"><article><small>Aufwandsentschädigung · monatlich</small><strong>'.esc_html(stp_euro($b['entschaedigung'])).'</strong><p>Persönliches Einkommen als Stadtrat.</p></article>'.
         '<article><small>Mein Anteil am Arbeitsbudget der Bunten AG · monatlich</small><strong>'.esc_html(stp_euro($b['anspruch'])).'</strong><p>Dieser Anteil steht mir als Stadtrat für meine Mandatsarbeit zur Verfügung. Die Mittel sind zweckgebunden und werden über die interne Ausschussgemeinschaft abgerechnet.</p>'.($b['anspruch_stand']?'<small>Stand Monatsanspruch: '.esc_html($b['anspruch_stand']).'</small>':'').'</article></div>'.
         '<div class="stp-budget-card"><small>Stand Auszahlungsangaben · '.esc_html($b['stand'] ?: 'Noch nicht angegeben').'</small>'.
@@ -181,9 +181,9 @@ function stp_render_budget() {
         '<p>'.esc_html($b['text']).'</p>'.
         '<dl>'.($b['seit']?'<div><dt>Budgetanspruch besteht seit</dt><dd>'.esc_html($b['seit']).'</dd></div>':'').
         '<div><dt>Erfasste Auszahlungen zum angegebenen Stand</dt><dd>'.esc_html(stp_euro($b['ausgezahlt'])).'</dd></div>'.
-        ($snapshot?'<div><dt>Ausgaben laut Buchhaltung · '.esc_html((string)$snapshot['year']).'</dt><dd>'.esc_html(stp_euro($snapshot['spent_cents'])).'</dd></div><div><dt>Stand der Buchhaltung</dt><dd>'.esc_html(stp_date_label($snapshot['period_end'])).'</dd></div>':($manual?'<div><dt>Summe veröffentlichter Einzelbuchungen</dt><dd>'.esc_html(stp_euro($spent)).'</dd></div>':'')).
+        ($snapshot?'<div><dt>Ausgaben laut Buchhaltung · '.esc_html((string)$snapshot['year']).'</dt><dd>'.esc_html(stp_euro($snapshot['spent_cents'])).'</dd></div><div><dt>Stand der Buchhaltung</dt><dd>'.esc_html(($snapshot['date']?stp_date_label($snapshot['date']):'Derzeit nicht angegeben')).'</dd></div>':($manual?'<div><dt>Summe veröffentlichter Einzelbuchungen</dt><dd>'.esc_html(stp_euro($spent)).'</dd></div>':'')).
         ($b['geplant']?'<div><dt>Geplante Verwendung</dt><dd>'.esc_html($b['geplant']).'</dd></div>':'').'</dl>';
-    $out.='<p class="stp-muted">'.($snapshot?'Die Buchhaltungssumme enthält die meinem Budget zugeordneten, nicht vorgemerkten Ausgaben bis zum Stichtag. Veröffentlichte Einzelbuchungen unten sind eine separate redaktionelle Auswahl und werden nicht hinzugerechnet.':'Die Buchhaltungssumme wurde noch nicht übernommen. Veröffentlichte Einzelbuchungen sind keine vollständige Ausgabenbilanz.').'</p></div>';
+    $out.='<p class="stp-muted">'.($snapshot?'Die Ausgabensumme stammt aus dem vorhandenen AG-Finanzportal. Veröffentlichte Einzelbuchungen unten sind eine separate redaktionelle Auswahl und werden nicht hinzugerechnet.':'Die Buchhaltungssumme wurde noch nicht übernommen. Veröffentlichte Einzelbuchungen sind keine vollständige Ausgabenbilanz.').'</p></div>';
     $expenses = stp_dated_posts('stp_ausgabe');
     $url=stp_public_page_url(stp_page_map()['transparenz']??0);
     $years=[];

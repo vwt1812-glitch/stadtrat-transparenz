@@ -33,7 +33,7 @@ Titel und längere Texte können im normalen Blockeditor geschrieben werden. Unt
 - Unter Stadtrat → Übersicht befindet sich der manuelle Abgleich mit Status und Datenstand. Bei Fehlern bleibt der letzte gültige Kalender erhalten. Ein exakter Zeitplan benötigt einen realen Server-Cron für WP-Cron, insbesondere bei wenig besuchten Seiten.
 - Neue RIS-Anträge erscheinen als **Entwürfe** zur Prüfung. Aktenzeichen und stabile Quellen-ID verhindern doppelte Importe. Bei bestehenden Anträgen werden nur RIS-ID und Beratungsdaten aktualisiert. Titel, Erklärung, redaktioneller Status, Ergebnis und Links bleiben unverändert. Manuell in Papierkorb gelegte importierte Anträge werden nicht neu angelegt. Der RIS-Abgleich bleibt auf die vorhandenen Scraper angewiesen.
 - WordPress ist die führende Quelle der redaktionellen Inhalte. Kein Rückschreiben in JSON/GitHub; die alte Website enthält deshalb später nur noch den alten redaktionellen Stand. Bitte auch künftig auf GitHub die beiden Datenworkflows laufen lassen oder die Scraper in einem weiteren Schritt auf einen Server umziehen.
-- Actual-Budget-Summen können über den vorhandenen lokalen AG-Jahresreporter übernommen werden (siehe Version 1.7.9). Manuelle Einzelbuchungen bleiben unabhängig davon möglich.
+- Ist das bestehende WordPress-Plugin `ag-budget-transparency` aktiviert, übernimmt der Startseitenüberblick dieselbe Ausgabensumme wie die Transparenzseite. Manuelle Einzelbuchungen bleiben unabhängig davon möglich.
 
 ## Organisatorische Trennung: Mandat und Verein
 
@@ -167,20 +167,12 @@ Beim Update des Plugins bleiben bestehende Blockinhalte, Texte, Medien, Anträge
 - Im öffentlichen Budgetabschnitt wird der Verein auch nicht mehr als Abgrenzung erwähnt. Der Monatsanspruch, die Auszahlungen und die Ausgaben bleiben unverändert.
 - Einmalige Migration aktualisiert die bekannten alten Standardabsätze in aktiven Portal-Seiten, ohne benutzerdefinierte Inhalte, Beträge oder Ausgaben zu überschreiben. Im LAN-Setup läuft sie automatisch, bei regulärem Update beim nächsten Admin-Aufruf. Die Profilanzeige erkennt auch die bisherigen Standardabsätze vor der Migration.
 
-### Version 1.7.9 – Persönlicher Mandatsanteil, Quellkalender und Actual Budget
+### Version 1.7.10 – Persönlicher Mandatsanteil, Quellkalender und vorhandene Budget-API
 
-- Kein Vereinslogo; nur sachliche Zugehörigkeit im Profil. Die Budgettexte nennen „Mein Anteil am Arbeitsbudget der Bunten AG“. Die bekannten alten Formulierungen werden auch in bestehenden Portalblöcken und Budget-Stammdaten korrigiert.
-- Alle öffentlichen Termine des selbst gepflegten Quellkalenders werden angezeigt. Die zusätzliche Einzelfreigabe entfällt; als privat/vertraulich oder intern markierte Termine bleiben verborgen. Vor dem öffentlichen Livegang den Quellkalender selbst von nichtöffentlichen, privaten und vereinsbezogenen Terminen bereinigen; die Quelldatei bleibt im GitHub-Repository separat sichtbar.
-- Statt eines irreführenden Nullbetrags steht bis zur Übernahme der Buchhaltungsdaten „Ausgabenstand noch nicht übernommen“. Manuell veröffentlichte Einzelbuchungen sind eine separate Auswahl, keine vollständige Buchhaltung.
+- Persönlicher Anspruch von 1.000 Euro monatlich, klare Abgrenzung zum Verein. Bekannte alte Formulierungen werden auch in Bestandsseiten und in der Ausgabe des vorhandenen Budget-Plugins korrigiert.
+- Das Vereinslogo entfällt; die Zugehörigkeit bleibt im Profil als Text sichtbar.
+- Alle öffentlichen Termine aus dem Quellkalender erscheinen wieder. Private/vertrauliche Einträge bleiben ausgeblendet. Die Auswahl der mandatsbezogenen Termine erfolgt im Quellkalender.
+- Das auf dem Pi bereits installierte Plugin `ag-budget-transparency` 1.0.1 ersetzt den Transparenz-Shortcode. Der Startseitenüberblick nutzt über den registrierten `ag_budget`-Shortcode dieselbe namespaced PHP-Funktion `fetch_budget(current_year())`. Das bestehende Plugin verwaltet die öffentliche AG-Finanzportal-API, Validierung und Cache; keine neue Konfiguration und kein separater Import. Es wird nur die geprüfte Jahressumme der Ausgaben angezeigt, nicht die Einzelbuchungen oder andere Konten. Bei einem Fehler wird kein Nullbetrag erfunden.
+- Ohne `ag-budget-transparency` bleibt die integrierte Budget-Darstellung mit redaktionell veröffentlichten Einzelbuchungen verfügbar.
+- Der in 1.7.9 vorbereitete separate Jahresreporter-Import wurde entfernt. Keine bestehenden WordPress-Daten oder API-Einstellungen werden gelöscht. Die separat installierte Budget-Erweiterung wird durch das LAN-Setup nicht ersetzt.
 
-#### Actual Budget: API-basierte Aktualisierung vom Pi
-
-Der bestehende `actual/contrib/ag-budget-reporting`-Reporter benutzt bereits die Actual-API. Mit dem folgenden Skript auf dem Pi nur den eigenen Budgettopf übernehmen (kein zusätzlicher API-Port, keine neuen Zugangsdaten, keine kompletten Berichte in WordPress):
-
-```bash
-bash wordpress/local-test/sync-actual-budget.sh /PFAD/ZUM/actual/contrib/ag-budget-reporting DEIN_TOPF_SCHLUESSEL 2026
-```
-
-Das Skript erzeugt mit dem vorhandenen Reporter lokal einen privaten Jahresbericht, prüft die Zuordnungssumme und exportiert ausschließlich das Jahr, den Stichtag und die eigenen nicht vorgemerkten Ausgaben in Cent. Künftige Buchungen nach dem Stichtag zählen nicht. Der Bericht bzw. die Konfiguration, fremde Budgettöpfe, Belege und Buchungsdetails werden niemals an WordPress übermittelt. Der Betrag erscheint identisch auf Start- und Transparenzseite. Daten eines älteren Stichtags werden nicht über einen neueren geschrieben; bei Fehlern bleibt der letzte Stand erhalten. Erst nach erfolgreichem manuellen Test regelmäßig per Cron oder Timer ausführen. Für Produktion den gleichen geprüften JSON-Snapshot über `wp eval-file wp-content/plugins/stadtrat-transparenz/includes/budget-sync-cli.php '<JSON>'` auf der Produktionsinstanz einlesen. Das Skript `sync-actual-budget.sh` ist absichtlich ausschließlich für den bestehenden LAN-Teststack bestimmt.
-
-Der konkrete Reporterpfad und Topfschlüssel sind lokale Konfiguration. Er ist in `config.cjs` unter `funds[].key` zu finden. Falsche Zuordnung kann zu einem falschen öffentlichen Betrag führen; vor dem ersten Import mit dem eigenen Actual-Report vergleichen. Für die Jahressumme wird der neueste importierte Jahresstand angezeigt; einzelne Buchungen werden nicht dazuaddiert. Die Summe ist eine redaktionelle Transparenzangabe, kein formaler Mittelverwendungsnachweis.

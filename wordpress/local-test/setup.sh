@@ -114,6 +114,7 @@ fi
 mkdir -p "$DEST/plugin"
 cp "$HERE/compose.yaml" "$DEST/compose.yaml"
 cp "$HERE/disable-mail.php" "$DEST/disable-mail.php"
+rm -f "$DEST/plugin/includes/budget-sync-cli.php"
 cp -R "$SOURCE/." "$DEST/plugin/"
 sed -e "s|__LAN_CIDR__|$LAN_CIDR|g" -e "s|__LAN_IP__|$LAN_IP|g" -e "s|__HOST_PORT__|$HOST_PORT|g" "$HERE/nginx.conf.template" > "$DEST/nginx.conf"
 # Container muss Konfiguration und strikt öffentliche Plugin-Dateien lesen können.
@@ -138,6 +139,7 @@ done
 # Dateien nur in das eigene, vom Teststack erzeugte WordPress-Volume kopieren.
 compose exec -T wordpress sh -ec '
   mkdir -p /var/www/html/wp-content/plugins/stadtrat-transparenz /var/www/html/wp-content/mu-plugins
+  rm -f /var/www/html/wp-content/plugins/stadtrat-transparenz/includes/budget-sync-cli.php
   cp -R /opt/stadtrat-plugin/. /var/www/html/wp-content/plugins/stadtrat-transparenz/
   cp /opt/stadtrat-disable-mail.php /var/www/html/wp-content/mu-plugins/stp-local-test.php
   chown -R www-data:www-data /var/www/html/wp-content/plugins/stadtrat-transparenz /var/www/html/wp-content/mu-plugins
