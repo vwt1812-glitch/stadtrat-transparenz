@@ -4,7 +4,7 @@ defined('ABSPATH') || exit;
 // Metadata only for public mandate pages; no tracking, external assets or
 // draft/password-protected content in snippets.
 function stp_seo_post() {
-    if (!stp_launch_portal_view() || is_preview() || stp_lan_job_preview_request()) return null;
+    if (!stp_launch_portal_view() || is_preview() || stp_lan_preview_request()) return null;
     $post=get_post(get_queried_object_id());
     return $post && $post->post_status==='publish' && !$post->post_password ? $post : null;
 }

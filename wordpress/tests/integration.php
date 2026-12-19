@@ -291,6 +291,16 @@ $imprint=get_post_field('post_content',$launch['impressum']);
 $privacy=get_post_field('post_content',$launch['datenschutz']);
 stp_test(substr_count($imprint,'Interne Ausschussgemeinschaft – Bunte AG')===1 && strpos($imprint,'Theresienstraße 5')!==false && strpos($imprint,'Rechnungsanschrift')===false,'Impressum enthält die Büroanschrift im Kontaktblock ohne gesonderte Rechnungsanschrift');
 stp_test(strpos($privacy,'Interne Ausschussgemeinschaft – Bunte AG')!==false,'Datenschutz verwendet dieselbe Anschrift');
+stp_test(strpos($privacy,'IONOS SE')!==false && strpos($privacy,'SSH-Tunnel')!==false && strpos($privacy,'Variante B')===false,'Vorgesehener Hostingaufbau konkretisiert');
+stp_test(strpos($privacy,'VOR LIVEGANG:')!==false && strpos(stp_legal_preview_content($privacy),'VOR LIVEGANG:')===false,'Prüfhinweise ausschließlich im LAN-Lesemodus ausgeblendet');
+stp_test(strpos(stp_legal_preview_content($privacy),'SSH-Tunnel')!==false,'Vorschau enthält konkreten Hostingtext');
+$own_legal=stp_paragraph('Individuelle Ergänzung zum Datenschutz.');
+wp_update_post(wp_slash(['ID'=>$launch['datenschutz'],'post_content'=>stp_privacy_blocks_180().$own_legal]));
+stp_test(stp_launch_migrate_legal_181()===true && get_post_field('post_content',$launch['datenschutz'])===$privacy.$own_legal,'Älterer Datenschutzentwurf wird aktualisiert; eigene Ergänzung bleibt');
+stp_test(stp_launch_migrate_legal_181()===true && get_post_field('post_content',$launch['datenschutz'])===$privacy.$own_legal,'Rechtstextmigration ist idempotent');
+wp_update_post(wp_slash(['ID'=>$launch['datenschutz'],'post_content'=>$privacy]));
+stp_test(!stp_launch_footer_url('impressum') && !stp_lan_preview_post('impressum') && !stp_lan_preview_post('datenschutz'),'Keine Vorschau ohne explizite LAN-Konfiguration');
+
 $old_imprint=str_replace(stp_launch_contact(),stp_launch_contact_170(),$imprint);
 $old_imprint=str_replace(stp_heading('Transparenz der Finanzierung',2),stp_launch_billing_170().stp_heading('Transparenz der Finanzierung',2),$old_imprint).stp_paragraph('Eigene redaktionelle Ergänzung.');
 $old_privacy=str_replace(stp_launch_contact(),stp_launch_contact_170(),$privacy);

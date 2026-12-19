@@ -140,12 +140,16 @@ jobs:
           grep -q 'og:image' "$RUNNER_TEMP/prod-home"
           grep -q 'https://lukas.kueffners.de' "$RUNNER_TEMP/prod-home"
           ! grep -q 'Lokale Vorschau' "$RUNNER_TEMP/prod-home"
+          ! grep -q 'stp_lan_legal=' "$RUNNER_TEMP/prod-home"
+          curl -fsS -u "vorschau:$(cat "$STP_PROD_DIR/.preview-password")" 'http://127.0.0.1:18780/?stp_lan_legal=datenschutz' > "$RUNNER_TEMP/prod-legal-probe"
+          ! grep -q 'Nur lokale Vorschau' "$RUNNER_TEMP/prod-legal-probe"
+          ! grep -q 'Bewerbungen für mein Stadtratsbüro' "$RUNNER_TEMP/prod-legal-probe"
           grep -i 'x-robots-tag:.*noindex' "$RUNNER_TEMP/prod-headers"
           curl -fsS -u "vorschau:$(cat "$STP_PROD_DIR/.preview-password")" http://127.0.0.1:18780/feed/stadtratsarbeit/ > "$RUNNER_TEMP/prod-feed.xml"
           python3 -c 'import sys,xml.etree.ElementTree as ET; assert len(ET.parse(sys.argv[1]).getroot().findall("./channel/item"))==6' "$RUNNER_TEMP/prod-feed.xml"
           cd "$STP_PROD_DIR"
           docker compose -p stadtrat-wp-prod exec -T wordpress test ! -f /var/www/html/wp-content/mu-plugins/stp-local-test.php
-          docker compose -p stadtrat-wp-prod run --rm --no-deps -T cli eval 'if (wp_get_environment_type()!=="production" || get_option("blog_public")!=0 || stp_ag_budget_summary()["spent_cents"]!==543210 || get_option("stp_local_test_ready") || !stp_find("stp_bericht","launch-draft:haushalt-2027")) WP_CLI::error("Produktionsprüfung fehlgeschlagen");'
+          docker compose -p stadtrat-wp-prod run --rm --no-deps -T cli eval 'if (wp_get_environment_type()!=="production" || get_option("blog_public")!=0 || stp_ag_budget_summary()["spent_cents"]!==543210 || get_option("stp_local_test_ready") || !stp_find("stp_bericht","launch-draft:haushalt-2027") || defined("STP_LAN_LEGAL_PREVIEW") || get_post_status(stp_launch_page_map()["datenschutz"])!=="draft") WP_CLI::error("Produktionsprüfung fehlgeschlagen");'
           bash "$GITHUB_WORKSPACE/wordpress/production/backup.sh"
           test "$(find "$STP_PROD_DIR/backups" -name database.sql.gz | wc -l)" = 1
       - name: Produktivkopie aufräumen

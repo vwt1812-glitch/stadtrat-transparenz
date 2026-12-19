@@ -73,7 +73,7 @@ function stp_launch_migrate_address() {
 function stp_launch_maybe_migrate_address() {
     if (current_user_can('manage_options')) stp_launch_migrate_address();
 }
-function stp_imprint_blocks() {
+function stp_imprint_blocks_180() {
     return stp_heading('Anbieter und inhaltlich Verantwortlicher',2).
         stp_paragraph('Angaben nach § 18 Abs. 1 und 2 Medienstaatsvertrag (MStV); ergänzend die Kontaktangaben im Sinne des § 5 Digitale-Dienste-Gesetz (DDG).').
         stp_launch_contact().
@@ -87,7 +87,7 @@ function stp_imprint_blocks() {
         stp_heading('Inhalte und externe Verweise',2).
         stp_paragraph('Eigene Inhalte werden mit Sorgfalt erstellt. Verweise auf das Ratsinformationssystem oder andere Websites erleichtern den Zugang zu weiteren Informationen. Für die Inhalte fremder Websites sind deren jeweilige Anbieter verantwortlich. Hinweise auf Fehler oder Rechtsverletzungen nehme ich gerne entgegen.');
 }
-function stp_privacy_blocks() {
+function stp_privacy_blocks_180() {
     return stp_paragraph('Diese Datenschutzerklärung beschreibt die Verarbeitung personenbezogener Daten beim Besuch meiner persönlichen Mandatswebsite und bei der Kontaktaufnahme mit mir, einschließlich Bewerbungen für mein Stadtratsbüro. Sie gilt nicht für die eigenständigen Websites der Stadt Nürnberg oder von PIRATEN & Humanisten e.V.').
         stp_heading('1. Verantwortlicher und Kontakt',2).stp_launch_contact().
         stp_paragraph('VOR LIVEGANG: Die datenschutzrechtliche Einordnung des eigenständig betriebenen Mandatsangebots und der Nutzung des städtischen E-Mail-Systems mit dem behördlichen Datenschutzbeauftragten klären. Soweit ein Datenschutzbeauftragter für diese Verarbeitung zuständig oder vorgeschrieben ist, seine Kontaktdaten ergänzen.').
@@ -205,6 +205,7 @@ function stp_launch_maybe_migrate_job() {
 }
 function stp_render_bewerbungsdatenschutz() {
     $url=stp_launch_application_privacy_url();
+    if (!$url && stp_lan_job_preview_request()) $url=stp_launch_footer_url('datenschutz');
     return $url?'<p><a href="'.esc_url($url).'">Datenschutzerklärung und Hinweise zur Verarbeitung von Bewerbungsdaten</a></p>':'<p>Die Datenschutzinformationen zum Bewerbungsverfahren werden vor der Veröffentlichung der Ausschreibung bereitgestellt.</p>';
 }
 function stp_launch_imprint_url() {
@@ -216,23 +217,41 @@ function stp_launch_privacy_url() {
 function stp_launch_application_privacy_url() {
     return stp_public_page_url(stp_launch_page_map()['datenschutz']??0);
 }
-// The isolated LAN stack opts in via a non-database MU plugin flag. Never
-// change draft status or the production publication guards for this preview.
-function stp_lan_job_preview_post() {
-    if (!defined('STP_LAN_JOB_PREVIEW') || STP_LAN_JOB_PREVIEW!==true ||
+// The isolated LAN stack opts in via a non-database MU plugin flag.
+// Never change draft status, REST access or production publication guards.
+function stp_lan_preview_post($key) {
+    $flag=$key==='stellen'?'STP_LAN_JOB_PREVIEW':'STP_LAN_LEGAL_PREVIEW';
+    if (!in_array($key,['stellen','impressum','datenschutz'],true) ||
+        !defined($flag) || constant($flag)!==true ||
         wp_get_environment_type()!=='local' || (int)get_option('blog_public')!==0) return null;
     $host=wp_parse_url(home_url('/'),PHP_URL_HOST);
     if (!filter_var($host,FILTER_VALIDATE_IP,FILTER_FLAG_IPV4)) return null;
     $parts=explode('.',$host);
     if (!($parts[0]==='10' || ($parts[0]==='192' && $parts[1]==='168') ||
         ($parts[0]==='172' && (int)$parts[1]>=16 && (int)$parts[1]<=31))) return null;
-    $id=stp_launch_page_map()['stellen']??0;
+    $id=stp_launch_page_map()[$key]??0;
     $post=$id?get_post($id):null;
     return $post && $post->post_type==='page' && $post->post_status==='draft' && !$post->post_password ? $post : null;
 }
+function stp_lan_job_preview_post() { return stp_lan_preview_post('stellen'); }
 function stp_lan_job_preview_request() {
     return is_front_page() && !is_feed() && !is_admin() &&
         isset($_GET['stp_lan_stellen']) && $_GET['stp_lan_stellen']==='1' ? stp_lan_job_preview_post() : null;
+}
+function stp_lan_legal_preview_request() {
+    $key=$_GET['stp_lan_legal']??'';
+    return is_front_page() && !is_feed() && !is_admin() && in_array($key,['impressum','datenschutz'],true)
+        ? stp_lan_preview_post($key) : null;
+}
+function stp_lan_preview_request() {
+    return stp_lan_job_preview_request() ?: stp_lan_legal_preview_request();
+}
+function stp_launch_footer_url($key) {
+    if (!in_array($key,['impressum','datenschutz'],true)) return '';
+    $managed=stp_public_page_url(stp_launch_page_map()[$key]??0);
+    if ($managed) return $managed;
+    if (stp_lan_preview_post($key)) return add_query_arg('stp_lan_legal',$key,home_url('/'));
+    return $key==='impressum'?stp_launch_imprint_url():stp_launch_privacy_url();
 }
 function stp_launch_job_url() {
     // Don't advertise for applications without a published, unprotected privacy notice.
@@ -298,6 +317,8 @@ function stp_prepare_launch_pages() {
         if (is_wp_error($address)) return $address;
         $job=stp_launch_migrate_job_174();
         if (is_wp_error($job)) return $job;
+        $legal=stp_launch_migrate_legal_181();
+        if (is_wp_error($legal)) return $legal;
         // Migrate only the plugin's exact original mailto link on active, managed pages.
         $ids=stp_page_map();
         $contacts=$ids?[$ids['home']??0,$ids['profil']??0]:[(int)get_option('stp_portal_page')];

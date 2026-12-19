@@ -733,3 +733,8 @@ body.stp-portal-page {--stp-header-height:80px;}
     .stp-portal-page .stp-profile .stp-profile-identity .stp-profile-role {font-size:.77rem;}
     .stp-portal-page .stp-profile-role span {font-size:.74rem;}
 }
+
+/* Long legal text: match the portal typography, restrict reading width. */
+.stp-portal-page .stp-legal-content {max-width:76ch;overflow-wrap:anywhere;line-height:1.75;}
+.stp-portal-page .stp-legal-content h2 {font-size:clamp(1.25rem,2.4vw,1.8rem);line-height:1.3;margin:1.9em 0 .65em;letter-spacing:-.025em;}
+.stp-portal-page .stp-legal-content p {margin:0 0 1em;}

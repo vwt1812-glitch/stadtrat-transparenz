@@ -49,13 +49,5 @@ function stp_prepare_launch_reports() {
 }
 function stp_production_privacy_prepare() {
     if (wp_get_environment_type()!=='production') return false;
-    $id=stp_launch_page_map()['datenschutz']??0;
-    if (!$id || get_post_status($id)!=='draft') return false;
-    $old=get_post_field('post_content',$id);
-    $placeholder='VOR LIVEGANG: Die tatsächliche Betriebsvariante auswählen und den folgenden Text entsprechend konkretisieren: Variante A – WordPress auf einem eigenen Raspberry Pi; öffentliche HTTPS-Anfragen über einen vServer von IONOS SE, Elgendorfer Straße 57, 56410 Montabaur, und eine verschlüsselte Verbindung zum Pi. Variante B – WordPress und Datenbank unmittelbar auf dem IONOS-vServer. Vertragspartner, Serverstandort, Tunnel- und TLS-Konfiguration, weitere Dienstleister und tatsächliche Empfänger kontrollieren. Für Auftragsverarbeitung die Vereinbarung nach Art. 28 DSGVO abschließen.';
-    $new=stp_paragraph('Für den vorgesehenen öffentlichen Betrieb werden WordPress und die Datenbank auf einem eigenen Raspberry Pi betrieben. Öffentliche HTTPS-Anfragen werden über einen vServer von IONOS SE, Elgendorfer Straße 57, 56410 Montabaur, entgegengenommen und über einen verschlüsselten Rückwärtstunnel (SSH) an den Pi weitergeleitet. Die Website verwendet keinen externen CDN-Dienst.').
-        stp_paragraph('VOR LIVEGANG: Tatsächliche Inbetriebnahme dieser Konfiguration, Serverstandort, Vertragspartner, Empfänger und gegebenenfalls Auftragsverarbeitung nach Art. 28 DSGVO überprüfen und die Angaben zum Betrieb entsprechend bestätigen oder anpassen.');
-    $updated=str_replace(stp_paragraph($placeholder),$new,$old);
-    if ($updated===$old) return false;
-    return wp_update_post(wp_slash(['ID'=>$id,'post_content'=>$updated]),true);
+    return stp_launch_migrate_legal_181();
 }

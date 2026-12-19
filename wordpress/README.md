@@ -180,3 +180,7 @@ Beim Update des Plugins bleiben bestehende Blockinhalte, Texte, Medien, Anträge
 ## Version 1.8.0 – Vorbereitung des Livegangs
 
 Separate [Produktionsinstallation](production/README.md) mit eigenem Docker-Projekt, importierter LAN-Kopie, Vorschaupasswort und neuen Zugangsdaten; kein automatischer Livegang. Meta-Daten, Social-Media-Vorschaubild, Favicon und drei redaktionelle Berichtsentwürfe ergänzen das Portal.
+
+## Version 1.8.1 – Rechtstexte in lokaler Vorschau
+
+Impressum und Datenschutz werden für Pi, STRATO-DNS und IONOS-Reverse-Proxy konkretisiert. Der LAN-Footer verlinkt gekennzeichnete Vorschauen; die Seiten bleiben Entwürfe. Prüfhinweise bleiben im Editor, Veröffentlichungsschutz bleibt aktiv. Produktionsseite weiterhin separat freigeben.

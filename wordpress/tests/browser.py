@@ -63,7 +63,23 @@ with sync_playwright() as pw:
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'Job overflow {width}'
         if width in (1440,390): page.screenshot(path=str(artifact_dir/f'stellen-{width}.png'))
         page.goto(url,wait_until='networkidle')
-        assert not page.locator('footer').get_by_role('link',name='Impressum',exact=True).count(), 'Impressumsentwurf bleibt intern'
+        for label,key,title,required in [
+            ('Impressum','impressum','Impressum',['Theresienstraße 5','Stadtratsmitglied für PIRATEN & Humanisten e.V.','stehen nicht PIRATEN & Humanisten e.V. zu']),
+            ('Datenschutz','datenschutz','Datenschutzerklärung',['STRATO GmbH','Raspberry Pi','IONOS SE','SSH-Tunnel','Bewerbungen für mein Stadtratsbüro','sieben Tagen']),
+        ]:
+            link=page.locator('footer').get_by_role('link',name=label,exact=True)
+            href=link.get_attribute('href')
+            assert href and f'stp_lan_legal={key}' in href
+            response=page.goto(href,wait_until='networkidle')
+            assert response and response.ok and 'noindex' in response.headers.get('x-robots-tag','')
+            assert page.locator('main h1').inner_text()==title
+            assert 'Nur lokale Vorschau' in page.locator('main').inner_text()
+            assert 'VOR LIVEGANG:' not in page.locator('main').inner_text()
+            assert page.locator('meta[property="og:image"]').count()==0
+            for value in required: assert value in page.locator('main').inner_text(), value
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'Legal overflow {key} {width}'
+            if width in (1440,390): page.screenshot(path=str(artifact_dir/f'{key}-{width}.png'))
+            page.goto(url,wait_until='networkidle')
         assert '1.000 €' in page.locator('.stp-ueberblick').inner_text()
         assert '1.050 €' not in page.locator('.stp-ueberblick').inner_text()
         assert 'Ausgabenstand noch nicht übernommen' in page.locator('.stp-ueberblick').inner_text()

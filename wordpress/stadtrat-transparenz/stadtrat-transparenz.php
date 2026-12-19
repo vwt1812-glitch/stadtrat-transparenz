@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Stadtrat-Transparenz
  * Description: Transparenzplattform für kommunale Mandate: Anträge, Ausschüsse, Termine, Budget, Berichte und öffentliche RSS-Feeds.
- * Version: 1.8.0
+ * Version: 1.8.1
  * Requires at least: 6.4
  * Requires PHP: 7.4
  * Author: Lukas Küffner
@@ -11,7 +11,7 @@
 defined('ABSPATH') || exit;
 define('STP_DIR', plugin_dir_path(__FILE__));
 define('STP_URL', plugin_dir_url(__FILE__));
-define('STP_VERSION', '1.8.0');
+define('STP_VERSION', '1.8.1');
 require_once STP_DIR . 'includes/model.php';
 require_once STP_DIR . 'includes/budget-sync.php';
 require_once STP_DIR . 'includes/admin.php';
@@ -21,6 +21,7 @@ require_once STP_DIR . 'includes/pages.php';
 require_once STP_DIR . 'includes/editorial.php';
 require_once STP_DIR . 'includes/rss.php';
 require_once STP_DIR . 'includes/launch.php';
+require_once STP_DIR . 'includes/legal-181.php';
 require_once STP_DIR . 'includes/seo.php';
 require_once STP_DIR . 'includes/launch-drafts.php';
 
@@ -32,6 +33,7 @@ add_filter('do_shortcode_tag', 'stp_ag_budget_copy', 99, 2);
 add_action('init', 'stp_register_feeds');
 add_action('admin_init', 'stp_maybe_update_feed_rewrites');
 add_action('admin_init', 'stp_launch_maybe_migrate_address');
+add_action('admin_init', 'stp_launch_maybe_migrate_legal_181');
 add_action('admin_init', 'stp_launch_maybe_migrate_job');
 add_action('admin_init', 'stp_maybe_migrate_mandate_identity');
 add_action('wp_head', 'stp_feed_discovery');

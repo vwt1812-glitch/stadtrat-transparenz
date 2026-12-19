@@ -1,12 +1,13 @@
 <?php
 defined('ABSPATH') || exit;
-$lan_job=stp_lan_job_preview_request();
-if ($lan_job) {
+$lan_preview=stp_lan_preview_request();
+$lan_job=$lan_preview && stp_launch_page_key($lan_preview->ID)==='stellen';
+if ($lan_preview) {
     nocache_headers();
     if (!headers_sent()) header('X-Robots-Tag: noindex, nofollow');
-    add_filter('pre_get_document_title',function () { return 'Stellenausschreibung – Lokale Vorschau'; });
+    add_filter('pre_get_document_title',function () use ($lan_preview) { return get_the_title($lan_preview).' – Lokale Vorschau'; });
 }
-$id=$lan_job?$lan_job->ID:get_queried_object_id();
+$id=$lan_preview?$lan_preview->ID:get_queried_object_id();
 $key=is_page()?(stp_page_key($id) ?: stp_launch_page_key($id)):'';
 $is_template=is_page() && get_page_template_slug($id)==='stp-portal.php';
 $is_landing=$is_template && (!$key || $key==='home');
@@ -52,16 +53,22 @@ $current=$key ?: (is_singular('stp_antrag')?'antraege':(is_singular('stp_bericht
     </div>
 </header>
 <main id="stp-main" class="stp-portal-content <?php echo $is_landing?'stp-full-home':'stp-shell'; ?>">
-    <?php if ($lan_job): ?>
+    <?php if ($lan_preview): ?>
         <div class="stp-subpage">
             <nav class="stp-breadcrumb" aria-label="Brotkrumennavigation">
                 <a href="<?php echo esc_url($home_url); ?>">Startseite</a>
                 <span aria-hidden="true">/</span>
-                <span aria-current="page">Stellenausschreibung</span>
+                <span aria-current="page"><?php echo esc_html(get_the_title($lan_preview)); ?></span>
             </nav>
-            <header class="stp-subpage-title"><h1><?php echo esc_html(get_the_title($lan_job)); ?></h1></header>
+            <header class="stp-subpage-title"><h1><?php echo esc_html(get_the_title($lan_preview)); ?></h1></header>
+            <?php if ($lan_job): ?>
             <p class="stp-job-facts">Nur lokale Vorschau – die Stelle ist noch nicht veröffentlicht. Bitte noch keine Bewerbungen senden.</p>
-            <?php echo apply_filters('the_content',$lan_job->post_content); ?>
+            <?php else: ?>
+            <p class="stp-job-facts">Nur lokale Vorschau – Rechtstext für den vorgesehenen öffentlichen Betrieb. Noch nicht freigegeben.</p>
+            <?php endif; ?>
+            <div class="<?php echo $lan_job?'stp-preview-job':'stp-legal-content'; ?>">
+                <?php echo apply_filters('the_content',$lan_job?$lan_preview->post_content:stp_legal_preview_content($lan_preview->post_content)); ?>
+            </div>
         </div>
     <?php else: while (have_posts()): the_post(); ?>
         <?php if ($is_landing): the_content(); else: ?>
@@ -79,7 +86,7 @@ $current=$key ?: (is_singular('stp_antrag')?'antraege':(is_singular('stp_bericht
                     <header class="stp-subpage-title"><h1><?php the_title(); ?></h1></header>
                     <?php endif; ?>
                     <?php if ($key==='profil' && !post_password_required()) echo stp_public_profile(); ?>
-                    <?php the_content(); ?>
+                    <?php if (in_array($key,['impressum','datenschutz'],true)): ?><div class="stp-legal-content"><?php the_content(); ?></div><?php else: the_content(); endif; ?>
                 </div>
             <?php else: ?>
                 <article <?php post_class('stp-detail-article'); ?>>
@@ -104,8 +111,8 @@ $current=$key ?: (is_singular('stp_antrag')?'antraege':(is_singular('stp_bericht
     <div class="stp-shell stp-footer-inner">
         <div><strong>Lukas Küffner</strong><span>Persönliche Mandatswebsite · Stadtrat Nürnberg</span></div>
         <nav aria-label="Rechtliches">
-            <?php if ($legal=stp_launch_imprint_url()): ?><a href="<?php echo esc_url($legal); ?>">Impressum</a><?php endif; ?>
-            <?php if ($privacy=stp_launch_privacy_url()): ?><a href="<?php echo esc_url($privacy); ?>">Datenschutz</a><?php endif; ?>
+            <?php if ($legal=stp_launch_footer_url('impressum')): ?><a href="<?php echo esc_url($legal); ?>">Impressum</a><?php endif; ?>
+            <?php if ($privacy=stp_launch_footer_url('datenschutz')): ?><a href="<?php echo esc_url($privacy); ?>">Datenschutz</a><?php endif; ?>
             <?php if ($jobs=stp_launch_job_url()): ?><a href="<?php echo esc_url($jobs); ?>">Stellen</a><?php endif; ?>
             <a href="<?php echo esc_url(get_feed_link('stadtratsarbeit')); ?>">RSS</a>
             <a href="https://github.com/vwt1812-glitch/stadtrat-transparenz">Quellcode</a>

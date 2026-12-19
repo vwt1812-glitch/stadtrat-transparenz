@@ -82,7 +82,7 @@ function stp_dashboard() {
             <li><a href="<?php echo esc_url(get_edit_post_link($id)); ?>"><?php echo esc_html($title); ?> bearbeiten</a> · <?php echo esc_html(get_post_status_object(get_post_status($id))->label??'–'); ?>
             <?php if (get_post_status($id)==='draft'): ?> · <a href="<?php echo esc_url(get_preview_post_link($id)); ?>">Vorschau</a><?php endif; ?></li>
         <?php endforeach; ?></ul>
-        <p>Alle Hinweise „VOR LIVEGANG:“ in der Datenschutzerklärung konkretisieren und nach Prüfung entfernen. Veröffentliche zuerst Impressum und Datenschutzerklärung; gegebenenfalls unter <a href="<?php echo esc_url(admin_url('options-privacy.php')); ?>">Einstellungen → Datenschutz</a> die richtige Seite auswählen. Danach kann die Stellenausschreibung veröffentlicht werden. Sie wird dann automatisch auf der Startseite und im Fußbereich verlinkt; bei Rücknahme des Angebots wieder auf Entwurf setzen.</p>
+        <p>Im LAN-Test werden die Rechtstexte über die Footer-Links als lokale Vorschau angezeigt. Sie bleiben Entwürfe. Alle Hinweise „VOR LIVEGANG:“ in der Datenschutzerklärung konkretisieren und nach Prüfung entfernen. Veröffentliche zuerst Impressum und Datenschutzerklärung; gegebenenfalls unter <a href="<?php echo esc_url(admin_url('options-privacy.php')); ?>">Einstellungen → Datenschutz</a> die richtige Seite auswählen. Danach kann die Stellenausschreibung veröffentlicht werden. Sie wird dann automatisch auf der Startseite und im Fußbereich verlinkt; bei Rücknahme des Angebots wieder auf Entwurf setzen.</p>
     <?php endif; ?>
     <?php if (count($launch)<count(stp_launch_specs())): ?>
         <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
