@@ -1,6 +1,6 @@
 # Stadtrat-Transparenz für WordPress
 
-Die WordPress-Migration basiert auf `main` (Datenstand 18.12.2026), nicht auf offenen Pull Requests. Die statische GitHub-Pages-Seite bleibt unverändert. Ein Mandatsplugin (Version 1.2.0) mit öffentlichen RSS-Feeds, keine ACF-/Elementor-/Premium-Abhängigkeit, PHP ab 7.4, WordPress ab 6.4 (für Betrieb aktuelle unterstützte Versionen verwenden).
+Die WordPress-Migration basiert auf `main` (Datenstand 18.12.2026), nicht auf offenen Pull Requests. Die statische GitHub-Pages-Seite bleibt unverändert. Ein Mandatsplugin (Version 1.6.1) mit öffentlichen RSS-Feeds, keine ACF-/Elementor-/Premium-Abhängigkeit, PHP ab 7.4, WordPress ab 6.4 (für Betrieb aktuelle unterstützte Versionen verwenden).
 
 ## Installation auf der Stadtratsseite
 
@@ -8,7 +8,7 @@ Die WordPress-Migration basiert auf `main` (Datenstand 18.12.2026), nicht auf of
 2. ZIP `stadtrat-transparenz.zip` unter Plugins → Installieren → Plugin hochladen aktivieren.
 3. Im neuen Menü **Stadtrat → Übersicht** die Migration bestätigen und starten. Sie übernimmt das bisher öffentlich sichtbare Datenabbild (6 Anträge, 6 Gremien, öffentlicher Kalender, Budgetstand) und erstellt die Transparenzseite und ein Impressum als **Entwürfe**. Es werden keine bestehenden WordPress-Seiten überschrieben; die vorhandene Startseite bleibt aktiv. Bestehende GitHub-Einträge werden als veröffentlichte WP-Objekte angelegt, damit sie nach Aktivierung der neuen Homepage sichtbar sind.
 4. Unter **Stadtrat → Übersicht → Mehrseitiges Portal einrichten** aus der importierten Seite sechs eigenständig im Blockeditor bearbeitbare Seiten erstellen. Prüfen und über die separate Schaltfläche veröffentlichen. Das Portal nutzt ein schwarz-oranges Kopf-/Startseitenlayout und ruhige, helle Lesebereiche; Einzelansichten und Rechtsseiten erhalten dasselbe Design. Ein anderes WordPress-Theme kann weiterhin pro Seite ausgewählt werden.
-5. Budget-Stammdaten überprüfen und aktualisieren. Die bisherige Datei enthält den Stand Oktober 2026; es wurden bewusst keine neuen Finanzzahlen hinzuerfunden. Einzelne Budget-Ausgaben werden separat erfasst; ihre Summe wird centgenau berechnet.
+5. Budget-Stammdaten überprüfen und aktualisieren. Der Monatsanspruch ist mit Stand Dezember 2026 auf 1.000 € aktualisiert. Der ältere Stand der Auszahlungen (Oktober 2026) bleibt bis zur redaktionellen Aktualisierung ausdrücklich getrennt; es wurden bewusst keine neuen Auszahlungszahlen hinzuerfunden. Einzelne Budget-Ausgaben werden separat erfasst; ihre Summe wird centgenau berechnet.
 6. Impressum ergänzen und prüfen, Datenschutzerklärung an den tatsächlich eingesetzten WordPress-Hoster, Plugins und Cookies anpassen; die alte GitHub-Pages-Erklärung ist dafür nicht geeignet. Unter Einstellungen → Datenschutz die richtige veröffentlichte Datenschutzerklärung auswählen. Das eigene Layout verlinkt das importierte Impressum erst nach Veröffentlichung sowie die ausgewählte Datenschutzerklärung.
 7. Transparenzseite nach Prüfung veröffentlichen und bei einer eigenen WordPress-Installation ggf. unter Einstellungen → Lesen als statische Startseite auswählen. Permalinks ggf. neu speichern. GitHub Pages erst nach erfolgreicher Abnahme umstellen; die frühere URL kann dann auf die neue Seite verweisen.
 
@@ -110,3 +110,9 @@ Beim Update des Plugins bleiben bestehende Blockinhalte, Texte, Medien, Anträge
 - Budget-Ausgaben können im Editor optional einer Kategorie zugeordnet werden. Die Transparenzseite stellt die erfassten Ausgaben nach Jahr und Kategorie dar; unveröffentlichte Buchungen bleiben ausgeschlossen. Monatsanspruch, persönliche Entschädigung und ausgezahltes Arbeitsbudget bleiben getrennt. Die Übersicht erfindet keine fehlenden Beträge.
 - Themen ohne öffentliche Beiträge sind in der Themenübersicht weiterhin auswählbar, belegen aber keine leeren Abschnitte. Filter lassen sich mit einem Klick zurücksetzen.
 - Alle bisher veröffentlichten WordPress-Seiten, Inhalte, Datenbank und RSS-Feeds bleiben bestehen. Auf dem lokalen Pi wie gewohnt mit `git pull --ff-only origin wordpress-migration` und `bash wordpress/local-test/setup.sh` aktualisieren (Version 1.6.0).
+
+### Version 1.6.1 – Mandatsbudget
+
+- Der monatliche Budgetanspruch steht Lukas Küffner als Stadtrat für PIRATEN & Humanisten e.V. zu, nicht dem Verein. Der bestätigte aktuelle Monatsbetrag von 1.000 € erscheint auf Start- und Transparenzseite.
+- Ein einmaliges Bestandsupgrade korrigiert den importierten alten Anspruch von 1.050 € auf 1.000 €. Andere bereits gepflegte Beträge, Auszahlungen und Ausgaben bleiben erhalten. Nur die unveränderte alte Standarderläuterung zur Auszahlung wird vorsichtiger formuliert.
+- Unter **Stadtrat → Budget-Stammdaten** sind der Stand des Monatsanspruchs und der Stand der Auszahlungsangaben getrennt editierbar. Der frühere Beginn des Budgetanspruchs wird nicht als Beginn des aktuellen Monatsbetrags ausgegeben; ein genaues Änderungsdatum ist nicht bekannt.

@@ -21,6 +21,8 @@ with sync_playwright() as pw:
         assert page.locator('.stp-home-grid').bounding_box()['y'] < (950 if width<=600 else 1070), 'Recent work should be readily visible'
         assert page.locator('.stp-header').evaluate('e => getComputedStyle(e).backgroundColor')=='rgb(255, 255, 255)'
         assert page.locator('.stp-latest-item').count()==3
+        assert '1.000 €' in page.locator('.stp-ueberblick').inner_text()
+        assert '1.050 €' not in page.locator('.stp-ueberblick').inner_text()
         assert page.locator('.stp-motion').count()==0, 'Full archive should not be on homepage'
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'Home overflow {width}'
         nav=page.locator('#stp-primary-nav')
@@ -91,6 +93,10 @@ with sync_playwright() as pw:
                 page.locator('.stp-topic-nav a').filter(has_text='Bildung & Jugend').click()
                 assert page.locator('.stp-theme-section').count()==1
                 assert page.locator('.stp-editorial-entry').count()==2
+            if name=='Transparenz':
+                assert '1.000 €' in page.locator('.stp-budget').inner_text()
+                assert 'nicht dem Verein' in page.locator('.stp-budget').inner_text()
+                assert 'Stand Monatsanspruch: Dezember 2026' in page.locator('.stp-budget').inner_text()
             if name=='Kontakt': assert page.locator('#mitmachen').count()==1
         page.goto(url+'#antraege',wait_until='domcontentloaded')
         page.wait_for_url(urls['Anträge'])

@@ -159,11 +159,11 @@ function stp_budget_screen() {
     $b = stp_budget();
     ?>
     <div class="wrap"><h1>Budget-Stammdaten</h1><?php stp_admin_notice(); ?>
-    <p>Nur öffentliche, geprüfte Angaben eintragen. Einzelne Ausgaben erfasst ihr separat unter Stadtrat → Budget-Ausgaben mit Datum, Betrag und optionaler Kategorie. Die Summe und Jahres-/Kategorieübersicht werden automatisch berechnet.</p>
+    <p>Nur öffentliche, geprüfte Angaben zum Mandatsbudget des Stadtrats eintragen, nicht zum Vereinsbudget. Den Stand des monatlichen Anspruchs und den Stand der Auszahlungen getrennt pflegen. Einzelne Ausgaben erfasst ihr separat unter Stadtrat → Budget-Ausgaben mit Datum, Betrag und optionaler Kategorie. Die Summe und Jahres-/Kategorieübersicht werden automatisch berechnet.</p>
     <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
     <?php wp_nonce_field('stp_budget'); ?><input type="hidden" name="action" value="stp_budget">
     <table class="form-table"><tbody>
-    <?php foreach (['stand'=>'Stand (z. B. Dezember 2026)','seit'=>'Seit','anspruch'=>'Arbeitsbudget monatlich (€)','entschaedigung'=>'Aufwandsentschädigung monatlich (€)','ausgezahlt'=>'Bisher ausgezahlt (€)','text'=>'Erläuterung','geplant'=>'Geplante Verwendung'] as $key=>$label): ?>
+    <?php foreach (['stand'=>'Stand der Auszahlungsangaben','seit'=>'Budgetanspruch besteht seit','anspruch'=>'Mandatsbezogenes Arbeitsbudget monatlich (€)','anspruch_stand'=>'Stand des Monatsanspruchs','entschaedigung'=>'Aufwandsentschädigung monatlich (€)','ausgezahlt'=>'Bisher ausgezahlt (€)','text'=>'Erläuterung','geplant'=>'Geplante Verwendung'] as $key=>$label): ?>
       <tr><th><label for="stp-<?php echo esc_attr($key); ?>"><?php echo esc_html($label); ?></label></th>
       <td><input class="regular-text" name="<?php echo esc_attr($key); ?>" id="stp-<?php echo esc_attr($key); ?>" value="<?php echo esc_attr(in_array($key,['anspruch','entschaedigung','ausgezahlt'],true)?number_format($b[$key]/100,2,',',''):$b[$key]); ?>"></td></tr>
     <?php endforeach; ?>
@@ -175,7 +175,7 @@ function stp_budget_action() {
     if (!current_user_can('edit_others_posts')) wp_die('Keine Berechtigung.', '', ['response'=>403]);
     check_admin_referer('stp_budget');
     $data = [];
-    foreach (['stand','seit','text','geplant','anspruch','entschaedigung','ausgezahlt'] as $key) {
+    foreach (['stand','seit','text','geplant','anspruch','anspruch_stand','entschaedigung','ausgezahlt'] as $key) {
         $v = isset($_POST[$key]) && is_string($_POST[$key]) ? wp_unslash($_POST[$key]) : '';
         if (in_array($key,['anspruch','entschaedigung','ausgezahlt'],true) && !stp_money_valid($v)) {
             wp_safe_redirect(add_query_arg('stp_done', 'Ungültiger Betrag: Bitte ohne Tausendertrennzeichen eingeben. Nichts gespeichert.', admin_url('admin.php?page=stp-budget'))); exit;

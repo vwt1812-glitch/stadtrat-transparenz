@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Stadtrat-Transparenz
  * Description: Transparenzplattform für kommunale Mandate: Anträge, Ausschüsse, Termine, Budget, Berichte und öffentliche RSS-Feeds.
- * Version: 1.6.0
+ * Version: 1.6.1
  * Requires at least: 6.4
  * Requires PHP: 7.4
  * Author: Lukas Küffner
@@ -11,7 +11,7 @@
 defined('ABSPATH') || exit;
 define('STP_DIR', plugin_dir_path(__FILE__));
 define('STP_URL', plugin_dir_url(__FILE__));
-define('STP_VERSION', '1.6.0');
+define('STP_VERSION', '1.6.1');
 require_once STP_DIR . 'includes/model.php';
 require_once STP_DIR . 'includes/admin.php';
 require_once STP_DIR . 'includes/import.php';
@@ -21,6 +21,7 @@ require_once STP_DIR . 'includes/editorial.php';
 require_once STP_DIR . 'includes/rss.php';
 
 add_action('init', 'stp_register_types');
+add_action('init', 'stp_maybe_update_budget_claim');
 add_action('init', 'stp_register_editorial_taxonomies');
 add_action('init', 'stp_register_shortcodes');
 add_action('init', 'stp_register_feeds');

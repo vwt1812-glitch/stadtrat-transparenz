@@ -144,7 +144,7 @@ function stp_initial_import() {
         }
         add_option('stp_budget', [
             'stand'=>sanitize_text_field($budget['stand']), 'seit'=>sanitize_text_field($budget['seit']),
-            'anspruch'=>stp_cents((string)$budget['anspruch_monat']), 'entschaedigung'=>254900,
+            'anspruch'=>stp_cents((string)$budget['anspruch_monat']), 'anspruch_stand'=>sanitize_text_field($budget['anspruch_stand']??''), 'entschaedigung'=>254900,
             'ausgezahlt'=>stp_cents((string)$budget['ausgezahlt']), 'text'=>sanitize_text_field($budget['text']),
             'geplant'=>sanitize_text_field($budget['geplant']),
         ], '', false);
@@ -222,7 +222,7 @@ function stp_home_blocks() {
         '<!-- wp:paragraph --><p>Quelle: <a href="https://online-service2.nuernberg.de/buergerinfo/ag0040.asp">Ratsinformationssystem der Stadt Nürnberg</a>.</p><!-- /wp:paragraph -->'.stp_shortcode_block('stadtrat_antraege'),'antraege','stp-section');
     $content .= stp_group(stp_heading('Berichte & Aktuelles').stp_shortcode_block('stadtrat_berichte'),'berichte','stp-section');
     $content .= stp_group(stp_heading('Mein Stadtratsalltag – sichtbar statt versteckt.').stp_paragraph('Sitzungen, Ausschüsse, Vorbereitungen und Gespräche. Nicht jeder Termin ist öffentlich – der Kalender zeigt vor allem, woran ich arbeite.').stp_shortcode_block('stadtrat_termine'),'termine','stp-section');
-    $content .= stp_group(stp_heading('Geld & Budget').stp_paragraph('Zwei Töpfe, sauber getrennt: Die Aufwandsentschädigung ist mein persönliches Einkommen als Stadtrat. Das Arbeitsbudget ist für die politische Arbeit da.').stp_shortcode_block('stadtrat_budget'),'transparenz','stp-section');
+    $content .= stp_group(stp_heading('Geld & Budget').stp_paragraph('Zwei Töpfe, sauber getrennt: Die Aufwandsentschädigung ist mein persönliches Einkommen als Stadtrat. Das Arbeitsbudget ist für meine Stadtratsarbeit bestimmt.').stp_shortcode_block('stadtrat_budget'),'transparenz','stp-section');
     $content .= stp_group(stp_heading('Nürnberg soll sehen, was entschieden wird.').stp_paragraph('Eine Frage, eine Idee oder ein Thema, das in den Stadtrat gehört? Schreib mir oder ruf an.').stp_shortcode_block('stadtrat_sprechstunde').
         '<!-- wp:paragraph --><p><a href="mailto:Lukas.kueffner@piraten-und-humanisten.de">Thema einbringen</a> · <a href="tel:+4915678363792">01567 8363792</a></p><!-- /wp:paragraph -->','mitmachen','stp-section');
     return $content;

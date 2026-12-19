@@ -168,13 +168,13 @@ function stp_render_antraege() {
 function stp_render_budget() {
     $b = stp_budget(); $spent = stp_spent();
     $out = '<div class="stp-metrics"><article><small>Aufwandsentschädigung · monatlich</small><strong>'.esc_html(stp_euro($b['entschaedigung'])).'</strong><p>Persönliches Einkommen als Stadtrat.</p></article>'.
-        '<article><small>Arbeitsbudget · monatlich</small><strong>'.esc_html(stp_euro($b['anspruch'])).'</strong><p>Für die politische Arbeit.</p></article></div>'.
-        '<div class="stp-budget-card"><small>Stand Arbeitsbudget · '.esc_html($b['stand'] ?: 'Noch nicht angegeben').'</small>'.
+        '<article><small>Mandatsbezogenes Arbeitsbudget · monatlich</small><strong>'.esc_html(stp_euro($b['anspruch'])).'</strong><p>Der Anspruch steht mir als Stadtrat für PIRATEN &amp; Humanisten e.V. zu, nicht dem Verein. Das Budget ist für meine Stadtratsarbeit bestimmt.</p>'.($b['anspruch_stand']?'<small>Stand Monatsanspruch: '.esc_html($b['anspruch_stand']).'</small>':'').'</article></div>'.
+        '<div class="stp-budget-card"><small>Stand Auszahlungsangaben · '.esc_html($b['stand'] ?: 'Noch nicht angegeben').'</small>'.
         '<h3>Erfasste Ausgaben: '.esc_html(stp_euro($spent)).'</h3>'.
         ($b['ausgezahlt'] > 0 ? '<div class="stp-budget-progress"><progress max="'.esc_attr($b['ausgezahlt']).'" value="'.esc_attr(min($spent,$b['ausgezahlt'])).'" aria-label="Ausgaben bezogen auf ausgezahltes Arbeitsbudget"></progress><small>'.esc_html(stp_euro($spent).' ausgegeben · '.stp_euro($b['ausgezahlt']).' ausgezahlt').'</small></div>' : '').
         '<p>'.esc_html($b['text']).'</p>'.
-        '<dl><div><dt>Anspruch monatlich seit '.esc_html($b['seit']).'</dt><dd>'.esc_html(stp_euro($b['anspruch'])).'</dd></div>'.
-        '<div><dt>Bisher ausgezahlt</dt><dd>'.esc_html(stp_euro($b['ausgezahlt'])).'</dd></div>'.
+        '<dl>'.($b['seit']?'<div><dt>Budgetanspruch besteht seit</dt><dd>'.esc_html($b['seit']).'</dd></div>':'').
+        '<div><dt>Erfasste Auszahlungen zum angegebenen Stand</dt><dd>'.esc_html(stp_euro($b['ausgezahlt'])).'</dd></div>'.
         '<div><dt>Summe erfasster Ausgaben</dt><dd>'.esc_html(stp_euro($spent)).'</dd></div>'.
         ($b['geplant']?'<div><dt>Geplante Verwendung</dt><dd>'.esc_html($b['geplant']).'</dd></div>':'').'</dl>';
     $out.='<p class="stp-muted">Die Summen berücksichtigen ausschließlich veröffentlichte und erfasste Ausgaben. Sie sind kein Nachweis über sämtliche tatsächlich angefallenen Kosten.</p></div>';
@@ -235,7 +235,7 @@ function stp_render_ueberblick() {
         ['#termine',$n,'Termine in 30 Tagen',$events?'Nächster: '.stp_event_label($events[0],false):'Keine kommenden Termine'],
         ['#antraege',count($motions),'Anträge und Anfragen',count(array_filter($motions,function($p){return stp_status(stp_meta($p->ID,'status'))==='offen';})).' offen'],
         ['#ausschuesse',count($committees),'Ausschüsse & Kommissionen','Mitgliedschaften'],
-        ['#transparenz',stp_euro($b['anspruch']),'Arbeitsbudget monatlich','Bisher ausgegeben: '.stp_euro(stp_spent())],
+        ['#transparenz',stp_euro($b['anspruch']),'Mandatsbezogenes Arbeitsbudget monatlich','Erfasste Ausgaben: '.stp_euro(stp_spent())],
     ];
     $h = '<div class="stp-metrics">';
     foreach ($cards as [$anchor,$value,$label,$sub]) $h .= '<a class="stp-metric" href="'.esc_url(stp_section_url(substr($anchor,1))).'"><strong>'.esc_html($value).'</strong><span>'.esc_html($label).'</span>'.($sub?'<small>'.esc_html($sub).'</small>':'').'</a>';

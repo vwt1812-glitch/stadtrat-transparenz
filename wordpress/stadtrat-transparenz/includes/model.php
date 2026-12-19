@@ -144,9 +144,24 @@ function stp_summary($post) {
 }
 function stp_budget() {
     return wp_parse_args(get_option('stp_budget', []), [
-        'stand'=>'', 'seit'=>'', 'anspruch'=>0, 'entschaedigung'=>0,
+        'stand'=>'', 'seit'=>'', 'anspruch'=>0, 'anspruch_stand'=>'', 'entschaedigung'=>0,
         'ausgezahlt'=>0, 'text'=>'', 'geplant'=>'',
     ]);
+}
+// One-time correction for the imported Lukas Küffner portal. Do not overwrite any
+// differently entered monthly amount, recorded payment, expense or other editorial data.
+function stp_maybe_update_budget_claim() {
+    if (get_option('stp_budget_claim_161') || !get_option('stp_imported')) return;
+    $b = get_option('stp_budget');
+    if (!is_array($b)) return;
+    if (isset($b['anspruch']) && (string)$b['anspruch']==='105000') {
+        $b['anspruch']=100000;
+        $b['anspruch_stand']='Dezember 2026';
+    }
+    if (($b['text']??'')==='Das Arbeitsbudget wurde mir noch nicht ausgezahlt. Sobald Geld fließt und ausgegeben wird, steht hier jede Ausgabe.')
+        $b['text']='Die Auszahlungsangaben beziehen sich auf den angegebenen Stand.';
+    update_option('stp_budget',$b,false);
+    update_option('stp_budget_claim_161',true,false);
 }
 function stp_spent() {
     return array_sum(array_map(function ($post) { return (int)stp_meta($post->ID, 'betrag', 0); }, stp_posts('stp_ausgabe')));

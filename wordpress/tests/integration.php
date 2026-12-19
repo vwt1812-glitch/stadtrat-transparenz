@@ -156,6 +156,27 @@ foreach (['antraege','ausschuesse','termine','budget','ueberblick','berichte','s
     stp_test(strpos(do_shortcode('[stadtrat_'.$shortcode.']'),'stp-widget')!==false,'Shortcode '.$shortcode.' rendert');
 }
 $original_budget = get_option('stp_budget');
+stp_test(stp_budget()['anspruch']===100000 && stp_budget()['anspruch_stand']==='Dezember 2026','Neuimport: 1.000 Euro monatlicher Mandatsbudgetanspruch');
+stp_test(strpos(stp_render_ueberblick(),'1.000 €')!==false && strpos(stp_render_budget(),'1.000 €')!==false,'Startseite und Transparenz zeigen denselben aktuellen Anspruch');
+stp_test(strpos(stp_render_budget(),'nicht dem Verein')!==false && strpos(stp_render_budget(),'Stand Auszahlungsangaben · Oktober 2026')!==false,'Persönlicher Mandatsanspruch und früherer Auszahlungsstand eindeutig getrennt');
+// Existing installations should correct only the old rate, not financial records or custom texts.
+$legacy=$original_budget; $legacy['anspruch']=105000; unset($legacy['anspruch_stand']);
+$legacy['ausgezahlt']=123456; $legacy['text']='Eigener Redaktionstext'; $legacy['stand']='November 2026';
+update_option('stp_budget',$legacy); delete_option('stp_budget_claim_161');
+stp_maybe_update_budget_claim();
+$expected=$legacy; $expected['anspruch']=100000; $expected['anspruch_stand']='Dezember 2026';
+stp_test(get_option('stp_budget')==$expected,'Bestandsupgrade korrigiert nur Betrag und dessen Stand');
+$expected['anspruch']=95000; update_option('stp_budget',$expected);
+stp_maybe_update_budget_claim();
+stp_test(get_option('stp_budget')==$expected,'Spätere manuelle Pflege bleibt nach Upgrade erhalten');
+delete_option('stp_budget_claim_161');
+stp_maybe_update_budget_claim();
+stp_test(get_option('stp_budget')==$expected,'Abweichender bereits gepflegter Monatsbetrag bleibt beim Upgrade unverändert');
+$legacy['text']='Das Arbeitsbudget wurde mir noch nicht ausgezahlt. Sobald Geld fließt und ausgegeben wird, steht hier jede Ausgabe.';
+update_option('stp_budget',$legacy); delete_option('stp_budget_claim_161');
+stp_maybe_update_budget_claim();
+stp_test(strpos(stp_budget()['text'],'angegebenen Stand')!==false,'Veraltete Standarderläuterung durch datierten Hinweis ersetzt');
+update_option('stp_budget',$original_budget);
 $b = stp_budget(); $b['ausgezahlt']=100000;
 update_option('stp_budget',$b);
 stp_test(strpos(stp_render_budget(),'<progress max="100000"')!==false,'Budget-Fortschritt basiert auf Auszahlungen');
