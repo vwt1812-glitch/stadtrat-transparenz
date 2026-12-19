@@ -373,8 +373,13 @@ function stp_design_personal_hero_markup($html) {
     $html=preg_replace($name,'$1',$html,1);
     // Keep the editable links, but remove their stock inline separator so
     // both actions can wrap independently without a stray dot on mobile.
-    $actions='~<p>(<a\b[^>]*>Nächste Termine</a>)\s*·\s*(<a\b[^>]*>Kontakt &amp; Sprechstunde</a>)</p>~u';
-    return preg_replace($actions,'<p class="stp-hero-actions">$1$2</p>',$html,1);
+    $actions='~(<p\\b[^>]*>)\\s*(<a\\b[^>]*>Nächste Termine</a>)\\s*(?:·|&middot;|&#0*183;|&#x0*b7;)\\s*(<a\\b[^>]*>Kontakt\\s*(?:&amp;|&#0*38;|&#x0*26;|&)\\s*Sprechstunde</a>)\\s*</p>~ui';
+    return preg_replace_callback($actions,function($match) {
+        $p=new WP_HTML_Tag_Processor($match[1]);
+        $p->next_tag('P');
+        $p->add_class('stp-hero-actions');
+        return $p->get_updated_html().$match[2].$match[3].'</p>';
+    },$html,1);
 }
 function stp_design_personal_hero($html,$block) {
     if (!in_array('stp-hero',preg_split('/\s+/',$block['attrs']['className']??'',-1,PREG_SPLIT_NO_EMPTY),true)

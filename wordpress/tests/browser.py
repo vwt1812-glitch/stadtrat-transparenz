@@ -44,7 +44,7 @@ with sync_playwright() as pw:
         assert page.locator('main h1').inner_text()=='Lukas Küffner'
         assert page.locator('.stp-hero .stp-profile-identity h2').count()==0
         assert page.locator('.stp-hero-personal').count()==1
-        assert page.locator('.stp-hero-actions a').count()==2
+        assert page.locator('.stp-hero-actions a').count()==2, page.locator('.stp-intro').inner_html()
         assert page.locator('.stp-news-band').evaluate('e => getComputedStyle(e).backgroundColor')=='rgb(33, 34, 39)'
         assert page.locator('.stp-news-lead').count()==1
         assert page.locator('.stp-news-secondary').count()==2
