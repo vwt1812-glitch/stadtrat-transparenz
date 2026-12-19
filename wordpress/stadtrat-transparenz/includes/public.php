@@ -4,6 +4,7 @@ defined('ABSPATH') || exit;
 function stp_assets() {
     // Alles lokal, keine externen Fonts, JS-Bibliotheken oder Kalender-Requests beim Besucher.
     wp_enqueue_style('stp-portal', STP_URL.'assets/portal.css', [], STP_VERSION);
+    wp_enqueue_style('stp-design-190', STP_URL.'assets/design-190.css', ['stp-portal'], STP_VERSION);
     wp_enqueue_script('stp-portal', STP_URL.'assets/portal.js', [], STP_VERSION, true);
 }
 function stp_register_shortcodes() {
@@ -248,24 +249,35 @@ function stp_render_ueberblick() {
     return $h.'</div>';
 }
 function stp_render_start() {
-    $items=array_slice(stp_public_content_items(),0,3);
+    $all=stp_public_content_items();
+    $items=array_slice($all,0,3);
     $events=array_slice(stp_events(),0,3);
-    $out='<div class="stp-home-grid"><section class="stp-latest" aria-labelledby="stp-latest-title"><div class="stp-home-heading"><h2 id="stp-latest-title">Aktuell aus dem Stadtrat</h2><a href="'.esc_url(stp_section_url('berichte',false)).'">Alle Berichte →</a></div>';
+    $out='<div class="stp-home-grid"><section class="stp-latest stp-news-band" aria-labelledby="stp-latest-title"><div class="stp-shell stp-news-inner"><div class="stp-home-heading"><h2 id="stp-latest-title">Aktuell aus dem Stadtrat</h2><a href="'.esc_url(stp_section_url('berichte',false)).'">Alle Berichte →</a></div>';
     if (!$items) $out.='<p class="stp-empty">Noch keine Anträge oder Berichte veröffentlicht.</p>';
-    foreach ($items as $item) {
-        $motion=$item['type']==='antrag';
-        $status=$motion?stp_status(stp_meta($item['id'],'status')):'';
-        $image=!$motion && has_post_thumbnail($item['id'])?get_the_post_thumbnail($item['id'],'medium',['loading'=>'lazy','alt'=>'']):'';
-        $out.='<article class="stp-latest-item'.($image?' stp-latest-with-image':'').'">'.($image?'<div class="stp-latest-image">'.$image.'</div>':'').
-            '<div><div class="stp-latest-meta"><span>'.($motion?'Antrag':'Bericht').'</span><time datetime="'.esc_attr($item['date']).'">'.esc_html(stp_date_label($item['date'])).'</time>'.
-            ($motion?'<span class="stp-status stp-status-'.esc_attr($status).'">'.esc_html($item['status']).'</span>':'').'</div>'.
-            '<h3><a href="'.esc_url($item['url']).'">'.esc_html($item['title']).'</a></h3>'.($item['summary']?'<p>'.esc_html(wp_trim_words($item['summary'],19)).'</p>':'').'</div></article>';
+    else {
+        $out.='<div class="stp-news-grid'.(count($items)===1?' stp-news-single':'').'">';
+        foreach ($items as $index=>$item) {
+            $motion=$item['type']==='antrag';
+            $status=$motion?stp_status(stp_meta($item['id'],'status')):'';
+            $image=has_post_thumbnail($item['id'])?get_the_post_thumbnail($item['id'],$index===0?'large':'medium',['loading'=>'lazy','alt'=>'']):'';
+            $out.='<article class="stp-latest-item'.($index===0?' stp-news-lead':' stp-news-secondary').($image?' stp-latest-with-image':'').'">'.($image?'<div class="stp-latest-image">'.$image.'</div>':'').
+                '<div class="stp-news-copy"><div class="stp-latest-meta"><span>'.($motion?'Antrag':'Bericht').'</span><time datetime="'.esc_attr($item['date']).'">'.esc_html(stp_date_label($item['date'])).'</time>'.
+                ($motion?'<span class="stp-status stp-status-'.esc_attr($status).'">'.esc_html($item['status']).'</span>':'').'</div>'.
+                '<h3><a href="'.esc_url($item['url']).'">'.esc_html($item['title']).'</a></h3>'.($item['summary']?'<p>'.esc_html(wp_trim_words($item['summary'],$index===0?36:20)).'</p>':'').'</div></article>';
+        }
+        $out.='</div>';
     }
-    $out.='<a class="stp-text-link" href="'.esc_url(stp_section_url('antraege',false)).'">Alle Anträge und Anfragen →</a></section><aside class="stp-upcoming" aria-labelledby="stp-upcoming-title"><h2 id="stp-upcoming-title">Nächste Termine</h2>';
+    $out.='<div class="stp-news-links"><a class="stp-text-link" href="'.esc_url(stp_section_url('antraege',false)).'">Alle Anträge und Anfragen →</a>';
+    if (stp_public_page_url(stp_page_map()['press']??0)) $out.='<a class="stp-text-link" href="'.esc_url(stp_section_url('presse',false)).'">Presse →</a>';
+    $out.='</div></div></section><aside class="stp-upcoming stp-calendar-band" aria-labelledby="stp-upcoming-title"><div class="stp-shell"><div class="stp-home-heading"><h2 id="stp-upcoming-title">Nächste Termine</h2><a href="'.esc_url(stp_section_url('termine',false)).'">Zum vollständigen Kalender →</a></div>';
     if (!$events) $out.='<p>Aktuell keine kommenden Termine eingetragen.</p>';
-    foreach ($events as $event) $out.=stp_event_row($event);
-    $out.='<a class="stp-text-link" href="'.esc_url(stp_section_url('termine',false)).'">Zum vollständigen Kalender →</a></aside></div>';
-    return $out.stp_render_home_links().stp_launch_job_link();
+    else {
+        $out.='<div class="stp-calendar-grid">';
+        foreach ($events as $event) $out.=stp_event_row($event);
+        $out.='</div>';
+    }
+    $out.='</div></aside></div>';
+    return $out.stp_home_topics($all).'<div class="stp-shell stp-home-end">'.stp_render_home_links().stp_launch_job_link().'</div>';
 }
 function stp_render_berichte() {
     $posts = stp_posts('stp_bericht');

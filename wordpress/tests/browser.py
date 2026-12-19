@@ -40,7 +40,14 @@ with sync_playwright() as pw:
             assert identity.bounding_box()['y']+identity.bounding_box()['height']<=portrait.bounding_box()['y']+1
         for label,href in [('Mastodon','https://piraten-partei.social/@vwt1812'),('X','https://x.com/vwt1812'),('Instagram','https://instagram.com/vwt1812'),('Bluesky','https://bsky.app/profile/vwt1812.bsky.social')]:
             assert page.locator('.stp-profile').get_by_role('link',name=label,exact=True).get_attribute('href')==href
-        assert 'Meine Arbeit im Nürnberger Stadtrat' in page.locator('main h1').inner_text()
+        assert page.locator('main h1').inner_text()=='Lukas Küffner'
+        assert page.locator('.stp-hero .stp-profile-identity h2').count()==0
+        assert page.locator('.stp-hero-personal').count()==1
+        assert page.locator('.stp-news-band').evaluate('e => getComputedStyle(e).backgroundColor')=='rgb(33, 34, 39)'
+        assert page.locator('.stp-news-lead').count()==1
+        assert page.locator('.stp-news-secondary').count()==2
+        assert page.locator('.stp-home-topic').count() in range(1,7)
+        assert 'thema=' in page.locator('.stp-home-topic').first.get_attribute('href')
         if width>1060:
             assert page.locator('#stp-primary-nav').is_visible()
             bounds=page.locator('.stp-hero .stp-profile figure').bounding_box()
@@ -94,15 +101,16 @@ with sync_playwright() as pw:
         assert page.locator('.stp-motion').count()==0, 'Full archive should not be on homepage'
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'Home overflow {width}'
         nav=page.locator('#stp-primary-nav')
-        names=['Stadtratsarbeit','Themen','Aktuelles','Transparenz','Über mich','Presse','Kontakt']
+        names=['Meine Arbeit','Aktuelles','Themen','Transparenz','Über mich','Kontakt']
         urls={name:nav.get_by_role('link',name=name,exact=True).get_attribute('href') for name in names} if width>1060 else {}
         if width in (1440,1275,390):
             page.screenshot(path=str(artifact_dir/f'portal-{width}.png'))
-            if width==390: page.screenshot(path=str(artifact_dir/'portal-390-full.png'),full_page=True)
+            if width in (1440,390): page.screenshot(path=str(artifact_dir/f'portal-{width}-full.png'),full_page=True)
         if width<=1060:
             page.locator('.stp-nav-toggle').click(); assert nav.is_visible()
             urls={name:nav.get_by_role('link',name=name,exact=True).get_attribute('href') for name in names}
-        nav.get_by_role('link',name='Stadtratsarbeit',exact=True).click()
+        urls['Presse']=page.locator('footer').get_by_role('link',name='Presse',exact=True).get_attribute('href')
+        nav.get_by_role('link',name='Meine Arbeit',exact=True).click()
         page.wait_for_load_state('networkidle')
         assert page.locator('.stp-editorial-index').count()==1
         assert page.locator('.stp-year-balance').count()==1

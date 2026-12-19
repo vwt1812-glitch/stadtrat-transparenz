@@ -358,3 +358,44 @@ function stp_profile_identity_text($html, $block) {
     }
     return $html;
 }
+
+
+/** Only promote the existing standard name on the portal home. No database
+ * migration: custom headlines, profiles and the About page remain editable. */
+function stp_design_personal_hero_markup($html) {
+    $heading='~(<h1\b[^>]*>)Meine Arbeit im Nürnberger Stadtrat(</h1>)~u';
+    $name='~(<div class="stp-profile-identity-text">)<h2\b[^>]*>Lukas Küffner</h2>~u';
+    if (preg_match_all($heading,$html)!==1 || preg_match_all($name,$html)!==1) return $html;
+    $tag=new WP_HTML_Tag_Processor($html);
+    if (!$tag->next_tag() || !$tag->has_class('stp-hero')) return $html;
+    $tag->add_class('stp-hero-personal');
+    $html=preg_replace($heading,'$1Lukas Küffner$2',$tag->get_updated_html(),1);
+    return preg_replace($name,'$1',$html,1);
+}
+function stp_design_personal_hero($html,$block) {
+    if (!in_array('stp-hero',preg_split('/\s+/',$block['attrs']['className']??'',-1,PREG_SPLIT_NO_EMPTY),true)
+        || !stp_portal_multipage() || stp_page_key(get_queried_object_id())!=='home' || post_password_required()) return $html;
+    return stp_design_personal_hero_markup($html);
+}
+
+/** Show only topics attached to genuinely public items; topic names and
+ * descriptions come from the same editable taxonomy as the theme archive. */
+function stp_home_topics($items) {
+    if (!stp_topic_url()) return '';
+    $topics=[];
+    foreach ($items as $item) {
+        $terms=get_the_terms($item['id'],'stp_thema');
+        if (!$terms || is_wp_error($terms)) continue;
+        foreach ($terms as $term) {
+            if (!isset($topics[$term->slug])) $topics[$term->slug]=['term'=>$term,'latest'=>$item];
+        }
+    }
+    if (!$topics) return '';
+    $out='<section class="stp-home-topics stp-shell" aria-labelledby="stp-home-topics-title"><div class="stp-home-heading"><h2 id="stp-home-topics-title">Themen meiner Arbeit</h2><a href="'.esc_url(stp_topic_url()).'">Alle Themen →</a></div><div class="stp-topic-grid">';
+    foreach (array_slice($topics,0,6) as $entry) {
+        $term=$entry['term']; $desc=trim(wp_strip_all_tags($term->description));
+        $out.='<a class="stp-home-topic" href="'.esc_url(stp_topic_url($term->slug)).'"><h3>'.esc_html($term->name).'</h3><span aria-hidden="true" class="stp-topic-arrow">↗</span>'.
+            '<p>'.esc_html($desc?wp_trim_words($desc,18):$entry['latest']['title']).'</p></a>';
+    }
+    return $out.'</div></section>';
+}

@@ -31,6 +31,12 @@ $logo_html=stp_profile_identity_text($affiliation,$profile_block);
 stp_test(strpos($logo_html,'stp-profile-identity')!==false && strpos($logo_html,'stp-affiliation-logo')===false && strpos($logo_html,'<a ')===false && strpos($logo_html,'Wahlvorschlag')===false && strpos($logo_html,'Stadtrat für PIRATEN &amp; Humanisten e.V.')!==false,'Sachliche Mandatsbezeichnung ohne Vereinslogo');
 stp_test(stp_profile_identity_text($affiliation,['attrs'=>['className'=>'stp-budget']])===$affiliation,'Kein Vereinslogo in der Budgetansicht');
 
+$hero_190='<div class="wp-block-group stp-hero"><div class="stp-intro"><h1 class="wp-block-heading">Meine Arbeit im Nürnberger Stadtrat</h1><p>Eigene Einleitung bleibt.</p></div><div class="stp-profile">'.$logo_html.'<p>Eigener Profiltext bleibt.</p></div></div>';
+$hero_render_190=stp_design_personal_hero_markup($hero_190);
+stp_test(strpos($hero_render_190,'stp-hero-personal')!==false && strpos($hero_render_190,'>Lukas Küffner</h1>')!==false && strpos($hero_render_190,'>Lukas Küffner</h2>')===false && strpos($hero_render_190,'Eigene Einleitung bleibt.')!==false && strpos($hero_render_190,'Eigener Profiltext bleibt.')!==false && strpos($hero_render_190,'Stadtrat für PIRATEN &amp; Humanisten e.V.')!==false,'1.9: Persönliche Überschrift ohne doppelte Namenszeile oder Verlust eigener Texte');
+$own_hero=str_replace('Meine Arbeit im Nürnberger Stadtrat','Meine ganz eigene Überschrift',$hero_190);
+stp_test(stp_design_personal_hero_markup($own_hero)===$own_hero,'Individuelle Startseitenüberschrift bleibt vollständig erhalten');
+
 
 stp_test(stp_portal_id()===0,'Portalentwurf aktiviert kein Layout für andere Seiten');
 wp_update_post(['ID'=>$portal,'post_status'=>'publish']);
@@ -144,7 +150,9 @@ stp_test(!stp_format_items(['monatsbericht']) && strpos(stp_render_themen(),'Tes
 stp_test(!stp_search_public_items(stp_public_content_items(),'Test-Bericht'),'Entwurf fehlt in Inhaltssuche');
 stp_test(count(stp_public_items()->get_data()['items'])===6,'Entwurf auch mit altem Freigabewert nicht öffentlich');
 stp_test(count(stp_test_feed('berichte')->channel->item)===0,'Entwurf nicht im RSS-Feed');
-stp_test(strpos(stp_render_start(),'Test-Bericht &amp; Aktualität')===false,'Startseiten-Aktivität enthält keine Entwürfe');
+$start_190=stp_render_start();
+stp_test(strpos($start_190,'Test-Bericht &amp; Aktualität')===false,'Startseiten-Aktivität enthält keine Entwürfe');
+stp_test(substr_count($start_190,'stp-news-lead')===1 && substr_count($start_190,'stp-news-secondary')===2,'1.9: Echte neueste Meldung und zwei weitere Beiträge');
 wp_update_post(['ID'=>$test,'post_status'=>'publish','post_password'=>'test']);
 stp_test(count(stp_public_items()->get_data()['items'])===6,'Passwortgeschützter Bericht bleibt intern');
 stp_test(count(stp_test_feed('berichte')->channel->item)===0,'Passwortgeschützter Bericht nicht im RSS-Feed');

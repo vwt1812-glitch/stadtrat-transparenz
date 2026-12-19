@@ -17,7 +17,7 @@ $home_url=stp_portal_id()?get_permalink(stp_portal_id()):home_url('/');
 if ($is_landing && !$is_multi) $home_url=get_permalink($id);
 $nav_links=$is_multi ? ['start'=>'Startseite','antraege'=>'Anträge','berichte'=>'Aktuelles','termine'=>'Termine','transparenz'=>'Transparenz','arbeit'=>'Über mich'] : ['start'=>'Übersicht','arbeit'=>'Schwerpunkte','antraege'=>'Anträge','berichte'=>'Berichte','ausschuesse'=>'Ausschüsse','termine'=>'Termine','transparenz'=>'Finanzen'];
 if ($is_multi && stp_public_page_url(stp_page_map()['work']??0)) {
-    $nav_links=['start'=>'Startseite','stadtratsarbeit'=>'Stadtratsarbeit','themen'=>'Themen','berichte'=>'Aktuelles','transparenz'=>'Transparenz','arbeit'=>'Über mich','presse'=>'Presse'];
+    $nav_links=['stadtratsarbeit'=>'Meine Arbeit','berichte'=>'Aktuelles','themen'=>'Themen','transparenz'=>'Transparenz','arbeit'=>'Über mich'];
 }
 $current=$key ?: (is_singular('stp_antrag')?'antraege':(is_singular('stp_bericht')?'berichte':''));
 ?>
@@ -29,7 +29,7 @@ $current=$key ?: (is_singular('stp_antrag')?'antraege':(is_singular('stp_bericht
 <a class="stp-skip" href="#stp-main">Zum Inhalt springen</a>
 <header class="stp-header">
     <div class="stp-header-top stp-shell">
-        <a class="stp-brand" href="<?php echo esc_url($home_url); ?>">
+        <a class="stp-brand" href="<?php echo esc_url($home_url); ?>" <?php if ($is_landing) echo 'aria-current="page"'; ?>>
             <span class="stp-brand-name">Lukas Küffner<span class="stp-brand-dot" aria-hidden="true">.</span></span>
             <span class="stp-brand-role">Stadtrat Nürnberg</span>
         </a>
@@ -110,7 +110,9 @@ $current=$key ?: (is_singular('stp_antrag')?'antraege':(is_singular('stp_bericht
 <footer class="stp-footer">
     <div class="stp-shell stp-footer-inner">
         <div><strong>Lukas Küffner</strong><span>Persönliche Mandatswebsite · Stadtrat Nürnberg</span></div>
-        <nav aria-label="Rechtliches">
+        <nav aria-label="Weitere Seiten und Rechtliches">
+            <?php if ($is_multi && stp_public_page_url(stp_page_map()['termine']??0)): ?><a href="<?php echo esc_url(stp_section_url('termine',false)); ?>">Termine</a><?php endif; ?>
+            <?php if ($is_multi && stp_public_page_url(stp_page_map()['press']??0)): ?><a href="<?php echo esc_url(stp_section_url('presse',false)); ?>">Presse</a><?php endif; ?>
             <?php if ($legal=stp_launch_footer_url('impressum')): ?><a href="<?php echo esc_url($legal); ?>">Impressum</a><?php endif; ?>
             <?php if ($privacy=stp_launch_footer_url('datenschutz')): ?><a href="<?php echo esc_url($privacy); ?>">Datenschutz</a><?php endif; ?>
             <?php if ($jobs=stp_launch_job_url()): ?><a href="<?php echo esc_url($jobs); ?>">Stellen</a><?php endif; ?>

@@ -203,3 +203,31 @@ Die Browser-Tests überprüfen auf der isolierten Testinstallation auch
 Drittanbieter-HTTP-Requests, Cookies und lokalen Browserspeicher bei den
 anonym aufgerufenen Seiten. Diese Prüfungen ersetzen nicht den abschließenden
 Check der konkreten Produktivinstallation einschließlich Drittplugins.
+
+## Version 1.9.0 – Persönliche, redaktionelle Mandatswebsite
+
+- Die bestehende Standardüberschrift der Startseite wird bei der Ausgabe zum
+  persönlichen Titel „Lukas Küffner“. Individuelle Überschriften, Texte und die
+  Bildauswahl im Gutenberg-Editor bleiben erhalten. Die Zugehörigkeit steht
+  sachlich im Profil, ohne Vereinslogo.
+- Die Startseite zeigt die drei aktuellsten öffentlichen Berichte und Anträge
+  (Datum und tatsächlicher Status), mit einem größeren Leitbeitrag und
+  Beitragsbildern, sofern diese in WordPress gesetzt wurden. Ohne Bild bleibt
+  der Beitrag typografisch gestaltet. Entwürfe und geschützte Inhalte fehlen.
+- Der Kalender nutzt weiterhin die bestehende öffentliche Kalenderquelle.
+  Themenlinks entstehen aus den Themen der veröffentlichten Inhalte; in
+  WordPress lassen sich Themenname und Beschreibung unter den Themen der
+  Berichte/Anträge pflegen. Die Presse-Seite bleibt im Footer und bei Aktuelles
+  auf der Startseite erreichbar.
+- Bestehende RSS-Feeds, Budget-API, lokale Testinstallation, Produktivstack und
+  die Freigabeprüfung für Impressum, Datenschutz und Stellen bleiben unverändert.
+
+Lokales Update (Datenbank und redaktionelle Inhalte bleiben erhalten):
+
+```bash
+cd ~/stadtrat-transparenz-test-src &&
+git fetch origin &&
+git switch wordpress-migration &&
+git pull --ff-only origin wordpress-migration &&
+bash wordpress/local-test/setup.sh
+```
