@@ -153,37 +153,6 @@ jobs:
           docker compose -p stadtrat-wp-prod run --rm --no-deps -T cli eval 'if (wp_get_environment_type()!=="production" || get_option("blog_public")!=0 || stp_ag_budget_summary()["spent_cents"]!==543210 || get_option("stp_local_test_ready") || !stp_find("stp_bericht","launch-draft:haushalt-2027") || defined("STP_LAN_LEGAL_PREVIEW") || get_post_status(stp_launch_page_map()["datenschutz"])!=="draft") WP_CLI::error("Produktionsprüfung fehlgeschlagen");'
           bash "$GITHUB_WORKSPACE/wordpress/production/backup.sh"
           test "$(find "$STP_PROD_DIR/backups" -name database.sql.gz | wc -l)" = 1
-      - name: Bestehende LAN-Installation auf 2.0 aktualisieren
-        env:
-          STP_TEST_DIR: ${{ runner.temp }}/stadtrat-wordpress-test
-          STP_TEST_YES: "1"
-        run: |
-          bash wordpress/local-test/upgrade-200.sh
-          BASE="http://$(sed -n 's/^LAN_IP=//p' "$STP_TEST_DIR/.env"):18765"
-          curl -fsS "$BASE/" > "$RUNNER_TEMP/v200-home"
-          grep -q 'stp-v200' "$RUNNER_TEMP/v200-home"
-          grep -q 'Meine Vorhaben' "$RUNNER_TEMP/v200-home"
-          curl -fsS "$BASE/transparenz/" > "$RUNNER_TEMP/v200-budget"
-          grep -q '5.432,10' "$RUNNER_TEMP/v200-budget"
-          grep -q 'Aufwandsentschädigung' "$RUNNER_TEMP/v200-budget"
-          curl -fsS "$BASE/stadtratsarbeit/?stp_view=ausschuesse" > "$RUNNER_TEMP/v200-ag"
-          grep -q 'Lukas Küffner · PIRATEN &amp; Humanisten e.V.' "$RUNNER_TEMP/v200-ag"
-          curl -fsS "$BASE/feed/stadtratsarbeit/" > "$RUNNER_TEMP/v200-feed.xml"
-          python3 -c 'import sys,xml.etree.ElementTree as ET; assert len(ET.parse(sys.argv[1]).getroot().findall("./channel/item"))==6' "$RUNNER_TEMP/v200-feed.xml"
-      - name: Besucheransicht 2.0 im Browser prüfen
-        env:
-          STP_TEST_DIR: ${{ runner.temp }}/stadtrat-wordpress-test
-          STP_BROWSER_ARTIFACTS: ${{ runner.temp }}/stadtrat-browser-200
-        run: |
-          source "$RUNNER_TEMP/stp-browser-venv/bin/activate"
-          export STP_TEST_URL="http://$(sed -n 's/^LAN_IP=//p' "$STP_TEST_DIR/.env"):18765"
-          python wordpress/tests/browser-200.py
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: stadtrat-design-200
-          path: ${{ runner.temp }}/stadtrat-browser-200
-          if-no-files-found: ignore
       - name: Produktivkopie aufräumen
         if: always()
         env:
@@ -197,6 +166,72 @@ jobs:
         if: always()
         env:
           STP_TEST_DIR: ${{ runner.temp }}/stadtrat-wordpress-test
+        run: |
+          if [ -f "$STP_TEST_DIR/compose.yaml" ]; then
+            cd "$STP_TEST_DIR"
+            docker compose -p stadtrat-wp-test down -v
+          fi
+
+
+  design-200:
+    if: github.ref_name == 'wordpress-2.0-local'
+    runs-on: ubuntu-latest
+    env:
+      STP_TEST_DIR: ${{ runner.temp }}/stadtrat-wordpress-test
+      STP_TEST_YES: "1"
+      HOST_PORT: "18765"
+      STP_BROWSER_ARTIFACTS: ${{ runner.temp }}/stadtrat-browser-200
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Lokalen Teststack mit synthetischer Budget-API vorbereiten
+        run: |
+          bash wordpress/local-test/setup.sh
+          cd "$STP_TEST_DIR"
+          docker compose -p stadtrat-wp-test exec -T wordpress sh -ec 'mkdir -p /var/www/html/wp-content/plugins/ag-budget-transparency; cat > /var/www/html/wp-content/plugins/ag-budget-transparency/ag-budget-transparency.php' < "$GITHUB_WORKSPACE/wordpress/tests/ag-budget-production-fixture.php"
+          docker compose -p stadtrat-wp-test run --rm --no-deps -T cli plugin activate ag-budget-transparency
+          docker compose -p stadtrat-wp-test run --rm --no-deps -T cli option update stp_fixture_spent 543210
+      - name: Bestehende LAN-Installation auf 2.0 aktualisieren
+        run: bash wordpress/local-test/upgrade-200.sh
+      - name: HTML, Budget, Bunte AG und RSS prüfen
+        run: |
+          mkdir -p "$STP_BROWSER_ARTIFACTS"
+          BASE="http://$(sed -n 's/^LAN_IP=//p' "$STP_TEST_DIR/.env"):18765"
+          cd "$STP_TEST_DIR"
+          wp() { docker compose -p stadtrat-wp-test run --rm --no-deps -T cli "$@"; }
+          BUDGET="$(wp eval 'echo stp_200_url("transparenz");')"
+          AG="$(wp eval 'echo stp_200_url("work",["stp_view"=>"ausschuesse"]);')"
+          set -x
+          curl -fsSL "$BASE/" > "$STP_BROWSER_ARTIFACTS/home.html"
+          curl -fsSL "$BUDGET" > "$STP_BROWSER_ARTIFACTS/budget.html"
+          curl -fsSL "$AG" > "$STP_BROWSER_ARTIFACTS/ag.html"
+          curl -fsSL "$BASE/feed/stadtratsarbeit/" > "$STP_BROWSER_ARTIFACTS/feed.xml"
+          python3 - <<'PYTEST'
+          import os,re,pathlib
+          p=pathlib.Path(os.environ['STP_BROWSER_ARTIFACTS'])
+          for name,expected in {'home':['stp-v200','Meine Vorhaben'],'budget':['5.432,10','Aufwandsentschädigung'],'ag':['Lukas Küffner · PIRATEN &amp; Humanisten e.V.']}.items():
+              html=(p/(name+'.html')).read_text()
+              print(name, re.findall(r'<h[123][^>]*>(.*?)</h[123]>',html,re.S)[:12],flush=True)
+              for value in expected:
+                  assert value in html, f'{name}: fehlt {value}'
+          import xml.etree.ElementTree as ET
+          assert len(ET.parse(p/'feed.xml').getroot().findall('./channel/item'))==6
+          PYTEST
+      - name: Besucheransicht 2.0 im Browser prüfen
+        run: |
+          python3 -m venv "$RUNNER_TEMP/stp-browser-venv"
+          source "$RUNNER_TEMP/stp-browser-venv/bin/activate"
+          pip install 'playwright==1.51.0'
+          if ! command -v google-chrome && ! command -v google-chrome-stable; then python -m playwright install --with-deps chromium; fi
+          export STP_TEST_URL="http://$(sed -n 's/^LAN_IP=//p' "$STP_TEST_DIR/.env"):18765"
+          python wordpress/tests/browser-200.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stadtrat-design-200
+          path: ${{ runner.temp }}/stadtrat-browser-200
+          if-no-files-found: ignore
+      - name: Teststack aufräumen
+        if: always()
         run: |
           if [ -f "$STP_TEST_DIR/compose.yaml" ]; then
             cd "$STP_TEST_DIR"
