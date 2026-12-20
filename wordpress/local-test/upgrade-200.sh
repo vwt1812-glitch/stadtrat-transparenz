@@ -41,9 +41,10 @@ compose exec -T wordpress tar -czf - -C /var/www/html/wp-content/plugins stadtra
 tar -tzf "$BACKUP/plugin.tar.gz" >/dev/null
 # Fingerprint existing content/options without outputting private details.
 fingerprint(){
-  wp eval 'global $wpdb; $p=$wpdb->get_results("SELECT ID,post_type,post_status,post_password,post_title,post_content,post_excerpt FROM {$wpdb->posts} WHERE post_type IN (\"page\",\"stp_antrag\",\"stp_bericht\",\"stp_gremium\",\"stp_ausgabe\") ORDER BY ID",ARRAY_A); echo hash("sha256",serialize([$p,get_option("stp_calendar"),get_option("stp_budget"),get_option("stp_multipage_pages"),get_option("stp_launch_pages")]));' 
+  wp eval 'global $wpdb; $p=$wpdb->get_results("SELECT ID,post_type,post_status,post_password,post_title,post_content,post_excerpt FROM {$wpdb->posts} WHERE post_type IN (\"page\",\"stp_antrag\",\"stp_bericht\",\"stp_gremium\",\"stp_ausgabe\") ORDER BY ID",ARRAY_A); echo hash("sha256",serialize([$p,get_option("stp_calendar"),get_option("stp_budget"),get_option("stp_multipage_pages"),get_option("stp_launch_pages"),get_option("active_plugins")]));' 
 }
 before="$(fingerprint)"
+old_design="$(wp option get stp_design_200_enabled 2>/dev/null || true)"
 echo "Prüfe PHP-Syntax im laufenden WordPress-Container."
 stage="$(compose exec -T wordpress mktemp -d /tmp/stp-v200.XXXXXX | tr -d '\r')"
 [[ "$stage" == /tmp/stp-v200.* ]] || fail "Temporärer Pfad ungültig."
@@ -54,7 +55,7 @@ compose exec -T wordpress sh -ec 'find "$1" -name "*.php" -print0 | xargs -0 -n1
 restore_plugin(){
   echo "Upgrade fehlgeschlagen – stelle bisheriges Plugin wieder her. Backup: $BACKUP" >&2
   compose exec -T wordpress sh -ec 'rm -rf /var/www/html/wp-content/plugins/stadtrat-transparenz; tar -xzf - -C /var/www/html/wp-content/plugins' < "$BACKUP/plugin.tar.gz" || true
-  wp option delete stp_design_200_enabled >/dev/null 2>&1 || true
+  if [[ "$old_design" == 1 ]]; then wp option update stp_design_200_enabled 1 >/dev/null 2>&1 || true; else wp option delete stp_design_200_enabled >/dev/null 2>&1 || true; fi
   compose restart wordpress || true
 }
 trap restore_plugin ERR
@@ -63,12 +64,6 @@ wp eval '$r=stp_200_enable(); if(is_wp_error($r)) WP_CLI::error($r->get_error_me
 wp rewrite flush
 after="$(fingerprint)"
 [[ "$before" == "$after" ]] || { restore_plugin; fail "Bestehende Seiten, Beiträge oder Einstellungen haben sich geändert. Backup: $BACKUP"; }
-# Mirror code for later setup runs, retaining existing unrelated plugins/data.
-mkdir -p "$DEST/plugin"
-cp -R "$SOURCE/." "$DEST/plugin/"
-chmod 755 "$DEST/plugin"
-find "$DEST/plugin" -type d -exec chmod 755 {} +
-find "$DEST/plugin" -type f -exec chmod 644 {} +
 compose restart wordpress
 ready=0
 for attempt in $(seq 1 30); do
@@ -80,5 +75,11 @@ compose exec -T proxy wget -qO- http://127.0.0.1/feed/stadtratsarbeit/ > "$BACKU
 grep -q '<rss' "$BACKUP/feed-check.xml"
 wp eval 'echo "Budget-Anbindung: ".(stp_ag_budget_provider() ? (stp_ag_budget_summary()!==null?"Daten übernommen":"Provider aktiv, Datenstand nicht verfügbar"):"Kein externer Provider gefunden").PHP_EOL;'
 wp plugin get stadtrat-transparenz --field=version
+# Mirror code for later setup runs, retaining existing unrelated plugins/data.
+mkdir -p "$DEST/plugin"
+cp -R "$SOURCE/." "$DEST/plugin/"
+chmod 755 "$DEST/plugin"
+find "$DEST/plugin" -type d -exec chmod 755 {} +
+find "$DEST/plugin" -type f -exec chmod 644 {} +
 trap - ERR
 echo "Fertig: http://$LAN_IP:$HOST_PORT/ | Datenbank und vorhandene Inhalte unverändert. Backup: $BACKUP"

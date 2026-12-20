@@ -7,7 +7,7 @@ function stp_200_register() {
     register_post_type('stp_dossier',[
         'labels'=>['name'=>'Dossiers','singular_name'=>'Dossier','add_new_item'=>'Dossier erstellen','edit_item'=>'Dossier bearbeiten'],
         'public'=>true,'show_in_rest'=>true,'show_in_menu'=>'stp-dashboard','has_archive'=>false,
-        'rewrite'=>['slug'=>'vorhaben'],'supports'=>['title','editor','excerpt','thumbnail','revisions'],
+        'rewrite'=>['slug'=>'vorhaben','with_front'=>false],'query_var'=>false,'map_meta_cap'=>true,'capability_type'=>'post','supports'=>['title','editor','excerpt','thumbnail','revisions','author'],
         'show_in_nav_menus'=>false,
     ]);
 }
@@ -105,6 +105,7 @@ function stp_200_head($title,$key='',$label='',$args=[]) {
 }
 function stp_200_dossier_card($p,$heading='h3') {
     $stand=get_post_meta($p->ID,'_stp_dossier_stand',true);
+    if (!$stand) { $states=[]; foreach (stp_public_content_items() as $item) if ($item['type']==='antrag' && in_array($p->ID,stp_200_related_ids($item['id']),true)) $states[]=$item['status']; $stand=implode(' · ',array_unique($states)); }
     return '<article class="c31-dossier-card"><'.$heading.'><a href="'.esc_url(get_permalink($p)).'">'.esc_html($p->post_title).'</a></'.$heading.'>'.($p->post_excerpt?'<p>'.esc_html($p->post_excerpt).'</p>':'').($stand?'<p class="c31-card-state"><strong>Stand:</strong> '.esc_html(wp_trim_words($stand,18)).'</p>':'').'</article>';
 }
 function stp_200_story($item,$lead=false) {
@@ -120,7 +121,7 @@ function stp_200_event_list($events) {
     foreach ($events as $e) {
         $date=stp_event_time($e['start']); if (!$date) continue;
         $date=$date->setTimezone(stp_berlin());
-        $out.='<li><div class="c31-date" aria-hidden="true"><strong>'.esc_html($date->format('d')).'</strong><span>'.esc_html(wp_date('M',$date->getTimestamp(),stp_berlin())).'</span></div><div><strong>'.esc_html($e['title']).'</strong><small>'.esc_html(stp_event_label($e).(!empty($e['location'])?' · '.$e['location']:'')).'</small></div></li>';
+        $out.='<li><div class="c31-date" aria-hidden="true"><strong>'.esc_html($date->format('d')).'</strong><span>'.esc_html(['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'][(int)$date->format('n')-1]).'</span></div><div><strong>'.esc_html($e['title']).'</strong><small>'.esc_html(stp_event_label($e).(!empty($e['location'])?' · '.$e['location']:'')).'</small></div></li>';
     }
     return $out.'</ul>';
 }
@@ -167,7 +168,9 @@ function stp_200_home($blocks) {
                 // Editor-selected image; original source instead of historical thumbnail.
                 foreach ($profile['innerBlocks']??[] as $child) if (($child['blockName']??'')==='core/image') {
                     $attachment=(int)($child['attrs']['id']??0);
-                    $image=$attachment?wp_get_attachment_image($attachment,'full',false,['loading'=>'eager','decoding'=>'async']):render_block($child);
+                    $attributes=['loading'=>'eager','decoding'=>'async'];
+                    if ($attachment && $attachment===(int)get_option('stp_portrait_attachment') && ($full=wp_get_attachment_image_src($attachment,'full'))) $attributes['srcset']=$full[0].' 1x';
+                    $image=$attachment?wp_get_attachment_image($attachment,'full',false,$attributes):render_block($child);
                     if ($image) break;
                 }
                 $out.='<section id="start" class="c31-wrap c31-hero'.($image?'':' stp-hero-no-image').'"><div class="c31-hero-copy">'.$copy.'</div>'.($image?'<figure class="c31-portrait">'.$image.'</figure>':'').'</section>';
@@ -200,7 +203,7 @@ function stp_200_archive($key='work') {
     $items=array_values(array_filter(stp_public_content_items(),function($i){return $i['type']==='antrag';}));
     $years=[]; foreach ($items as $i) $years[substr($i['date'],0,4)]=substr($i['date'],0,4);
     $query=wp_html_excerpt(stp_request_string('stp_suche'),240,'');
-    $year=stp_request_string('stp_jahr'); $status=stp_request_string('stp_status'); $topic=stp_request_string('stp_thema'); $dossier=stp_request_string('stp_dossier');
+    $year=stp_request_string('stp_jahr'); $status=stp_request_string('stp_status'); $topic=stp_request_string('stp_thema'); $dossier=stp_request_string('stp_dossier_filter');
     $topics=get_terms(['taxonomy'=>'stp_thema','hide_empty'=>true]); $choices=[];
     if (!is_wp_error($topics)) foreach ($topics as $term) $choices[$term->slug]=$term->name;
     $dossiers=[]; foreach (stp_200_dossiers() as $p) $dossiers[$p->ID]=$p->post_title;
@@ -215,7 +218,7 @@ function stp_200_archive($key='work') {
         foreach ($values as $v=>$l) $h.='<option value="'.esc_attr($v).'" '.selected((string)$v,$current,false).'>'.esc_html($l).'</option>';
         return $h.'</select></label>';
     };
-    $out='<h2 id="inhaltssuche">Anträge &amp; Anfragen</h2><form class="c31-archive-filter" method="get" action="'.esc_url($action).'">'.$hidden.'<div class="c31-filters"><label>Suche<input type="search" name="stp_suche" value="'.esc_attr($query).'" placeholder="Thema, Aktenzeichen …"></label>'.$select('stp_jahr','Jahr',$years,$year).$select('stp_status','Status',stp_statuses(),$status).'<button class="c31-button" type="submit">Filtern</button></div><details class="c31-extra-filter"'.($topic||$dossier?' open':'').'><summary>Weitere Filter</summary><div class="c31-filters">'.$select('stp_thema','Thema',$choices,$topic).$select('stp_dossier','Dossier',$dossiers,$dossier).'</div></details>'.stp_200_link($key,'Filter zurücksetzen').'</form>';
+    $out='<h2 id="inhaltssuche">Anträge &amp; Anfragen</h2><form class="c31-archive-filter" method="get" action="'.esc_url($action).'">'.$hidden.'<div class="c31-filters"><label>Suche<input type="search" name="stp_suche" value="'.esc_attr($query).'" placeholder="Thema, Aktenzeichen …"></label>'.$select('stp_jahr','Jahr',$years,$year).$select('stp_status','Status',stp_statuses(),$status).'<button class="c31-button" type="submit">Filtern</button></div><details class="c31-extra-filter"'.($topic||$dossier?' open':'').'><summary>Weitere Filter</summary><div class="c31-filters">'.$select('stp_thema','Thema',$choices,$topic).$select('stp_dossier_filter','Dossier',$dossiers,$dossier).'</div></details>'.stp_200_link($key,'Filter zurücksetzen').'</form>';
     $count=count($items); $pages=max(1,(int)ceil($count/12)); $page=min($pages,max(1,(int)stp_request_string('stp_seite','1')));
     $out.='<p class="c31-note">'.esc_html($count).' Einträge</p><div class="c31-motion-list">';
     foreach (array_slice($items,($page-1)*12,12) as $item) {
@@ -225,7 +228,7 @@ function stp_200_archive($key='work') {
     if (!$count) $out.='<p>Keine passenden Anträge gefunden.</p>';
     $out.='</div>';
     if ($pages>1) {
-        $args=array_filter(['stp_suche'=>$query,'stp_jahr'=>$year,'stp_status'=>$status,'stp_thema'=>$topic,'stp_dossier'=>$dossier]);
+        $args=array_filter(['stp_suche'=>$query,'stp_jahr'=>$year,'stp_status'=>$status,'stp_thema'=>$topic,'stp_dossier_filter'=>$dossier]);
         $out.='<nav class="c31-filter-tabs" aria-label="Ergebnisseiten">';
         if ($page>1) $out.=stp_200_link($key,'Zurück','c31-link',$args+['stp_seite'=>$page-1]);
         $out.='<span>Seite '.esc_html($page).' von '.esc_html($pages).'</span>';
@@ -242,7 +245,7 @@ function stp_200_committees() {
         foreach ($block['innerBlocks']??[] as $child) {
             $plain=trim(wp_strip_all_tags($child['innerHTML']??''));
             if (in_array($plain,['Ausschüsse: Wo ich direkt mitarbeite','Bunte AG: interne Ausschussgemeinschaft','[stadtrat_ausschuesse]'],true)) continue;
-            $extra.=render_block($child);
+            $extra.=do_shortcode(render_block($child));
         }
     }
     $members=get_option('stp_200_ag_members',stp_200_default_members());
@@ -340,7 +343,7 @@ function stp_200_calendar() {
         $date=stp_event_time($e['start']); if (!$date) continue;
         $date=$date->setTimezone(stp_berlin()); $y=$date->format('Y'); $years[$y]=$y;
         if ($year && $year!==$y) continue;
-        $key=$date->format('Y-m'); $groups[$key]['label']=wp_date('F Y',$date->getTimestamp(),stp_berlin()); $groups[$key]['events'][]=$e;
+        $key=$date->format('Y-m'); $groups[$key]['label']=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'][(int)$date->format('n')-1].' '.$y; $groups[$key]['events'][]=$e;
     }
     $out=stp_200_tabs('termine','stp_jahr',[''=>'Alle kommenden Termine']+$years,$year);
     foreach ($groups as $group) $out.='<section class="c31-calendar-month"><h2>'.esc_html($group['label']).'</h2>'.stp_200_event_list($group['events']).'</section>';
