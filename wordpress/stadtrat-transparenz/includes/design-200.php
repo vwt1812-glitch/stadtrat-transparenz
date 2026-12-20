@@ -106,14 +106,14 @@ function stp_200_head($title,$key='',$label='',$args=[]) {
 function stp_200_dossier_card($p,$heading='h3') {
     $stand=get_post_meta($p->ID,'_stp_dossier_stand',true);
     if (!$stand) { $states=[]; foreach (stp_public_content_items() as $item) if ($item['type']==='antrag' && in_array($p->ID,stp_200_related_ids($item['id']),true)) $states[]=$item['status']; $stand=implode(' · ',array_unique($states)); }
-    return '<article class="c31-dossier-card"><'.$heading.'><a href="'.esc_url(get_permalink($p)).'">'.esc_html($p->post_title).'</a></'.$heading.'>'.($p->post_excerpt?'<p>'.esc_html($p->post_excerpt).'</p>':'').($stand?'<p class="c31-card-state"><strong>Stand:</strong> '.esc_html(wp_trim_words($stand,18)).'</p>':'').'</article>';
+    return '<article class="c31-dossier-card"><'.$heading.'><a href="'.esc_url(get_permalink($p)).'">'.esc_html($p->post_title).'</a></'.$heading.'>'.($p->post_excerpt && trim($p->post_excerpt)!==trim($p->post_title)?'<p>'.esc_html($p->post_excerpt).'</p>':'').($stand && trim($stand)!==trim($p->post_excerpt)?'<p class="c31-card-state"><strong>Stand:</strong> '.esc_html(wp_trim_words($stand,18)).'</p>':'').'</article>';
 }
 function stp_200_story($item,$lead=false) {
     $id=$item['id']; $image=has_post_thumbnail($id)?get_the_post_thumbnail($id,'large',['loading'=>'lazy']):'';
     $format=$item['type']==='antrag'?'Antrag': 'Bericht';
     $terms=get_the_terms($id,'stp_format');
     if ($item['type']==='bericht' && $terms && !is_wp_error($terms)) $format=implode(' · ',wp_list_pluck($terms,'name'));
-    return '<article class="c31-story'.($lead?' c31-lead':'').'">'.($image?'<figure class="c31-photo">'.$image.'</figure>':'').'<div class="c31-story-meta">'.esc_html($format.' · '.stp_date_label($item['date'])).'</div><h3><a href="'.esc_url($item['url']).'">'.esc_html($item['title']).'</a></h3>'.($item['summary']?'<p>'.esc_html(wp_trim_words($item['summary'],$lead?35:18)).'</p>':'').'</article>';
+    return '<article class="c31-story'.($lead?' c31-lead':'').'">'.($image?'<figure class="c31-photo">'.$image.'</figure>':'').'<div class="c31-story-meta">'.esc_html($format.' · '.stp_date_label($item['date'])).'</div><h3><a href="'.esc_url($item['url']).'">'.esc_html($item['title']).'</a></h3>'.($item['summary'] && trim($item['summary'])!==trim($item['title'])?'<p>'.esc_html(wp_trim_words($item['summary'],$lead?35:18)).'</p>':'').'</article>';
 }
 function stp_200_event_list($events) {
     if (!$events) return '<p>Aktuell keine kommenden Termine eingetragen.</p>';
@@ -237,22 +237,48 @@ function stp_200_archive($key='work') {
     }
     return $out;
 }
+// Recognise only unformatted stock paragraphs. Preserve linked, styled or
+// individually edited blocks instead of guessing at their editorial intent.
+function stp_200_stock_paragraph($block,$text) {
+    return ($block['blockName']??'')==='core/paragraph' &&
+        preg_match('~^\s*<p>[^<]*</p>\s*$~u',$block['innerHTML']??'') &&
+        html_entity_decode(trim(wp_strip_all_tags($block['innerHTML'])),ENT_QUOTES,'UTF-8')===$text;
+}
+function stp_200_ag_intro($blocks) {
+    $seat='Meine Sitze in den Ausschüssen erhalte ich über die politbande.';
+    $group='Als Einzelstadtrat arbeite ich mit Mitgliedern von politbande, Tierschutzpartei und Linke Liste in der internen Ausschussgemeinschaft zusammen. Fünf Stadtratsmitglieder nutzen gemeinsam ein Büro und erhalten zweckgebundene Mittel für ihre Stadtratsarbeit.';
+    $role='Die Stadt führt die Bunte AG nicht als reguläre, sondern als interne Ausschussgemeinschaft innerhalb der Verwaltung. Die Ausschusssitze selbst laufen über die politbande.';
+    $has_role=false;
+    foreach ($blocks as $child) if (stp_200_stock_paragraph($child,$role)) $has_role=true;
+    $out=''; $done=[];
+    foreach ($blocks as $child) {
+        $plain=trim(wp_strip_all_tags($child['innerHTML']??''));
+        if (in_array($plain,['Ausschüsse: Wo ich direkt mitarbeite','Bunte AG: interne Ausschussgemeinschaft','[stadtrat_ausschuesse]'],true)) continue;
+        if (stp_200_stock_paragraph($child,$seat)) {
+            if (!$has_role && empty($done['seat'])) $out.='<p>Meine Ausschusssitze laufen über die politbande.</p>';
+            $done['seat']=true;
+        } elseif (stp_200_stock_paragraph($child,$group)) {
+            if (empty($done['group'])) $out.='<p>Als Einzelstadtrat arbeite ich in der Bunten AG mit anderen Stadtratsmitgliedern zusammen. Gemeinsam nutzen wir ein Stadtratsbüro.</p>';
+            $done['group']=true;
+        } elseif (stp_200_stock_paragraph($child,$role)) {
+            if (empty($done['role'])) $out.='<p>Die Stadt führt die Bunte AG als interne Ausschussgemeinschaft. Meine Ausschusssitze laufen über die politbande.</p>';
+            $done['role']=true;
+        } else $out.=do_shortcode(render_block($child));
+    }
+    return $out;
+}
 function stp_200_committees() {
-    // Keep the editable original AG/committee prose; replace only exact stock headings/shortcode at rendering.
+    // The existing editable text is the single source. Condense only stock
+    // paragraphs at rendering; the membership overview supplies names/counts.
     $source=stp_page_map()['transparenz']??0; $extra='';
     if (stp_public_page_url($source)) foreach (parse_blocks(get_post_field('post_content',$source)) as $block) {
         if (($block['attrs']['anchor']??'')!=='ausschuesse') continue;
-        foreach ($block['innerBlocks']??[] as $child) {
-            $plain=trim(wp_strip_all_tags($child['innerHTML']??''));
-            if (in_array($plain,['Ausschüsse: Wo ich direkt mitarbeite','Bunte AG: interne Ausschussgemeinschaft','[stadtrat_ausschuesse]'],true)) continue;
-            $extra.=do_shortcode(render_block($child));
-        }
+        $extra.=stp_200_ag_intro($block['innerBlocks']??[]);
     }
     $members=get_option('stp_200_ag_members',stp_200_default_members());
     $total=array_sum(array_map(function($m){return (int)($m['count']??0);},(array)$members));
     $out='<section class="c31-ag"><div><h2>Die Bunte AG</h2>'.$extra.'<p>'.stp_200_link('transparenz','Finanzierung meiner Mandatsarbeit').'</p></div><div class="c31-ag-members"><h3>'.esc_html($total).' Stadtratsmitglieder</h3><ul>';
     // Editable through a single WordPress option (see AG panel on the dashboard).
-    $members=get_option('stp_200_ag_members',stp_200_default_members());
     foreach ((array)$members as $i=>$member) {
         if (!is_array($member)) continue;
         $out.='<li><span class="c31-ag-key key-'.(int)$i.'" aria-hidden="true"></span><span>'.esc_html($member['name']??'').'</span><strong>'.esc_html($member['count']??'').'</strong></li>';
@@ -367,13 +393,13 @@ function stp_200_budget() {
     $b=stp_budget(); $text=wp_strip_all_tags($html); $out='';
     if (stripos($text,'Aufwandsentschädigung')===false || stripos($text,'Arbeitsbudget')===false) {
         $out.='<div class="c31-finance-grid">';
-        if (stripos($text,'Aufwandsentschädigung')===false) $out.='<article><h2>Aufwandsentschädigung</h2><div class="c31-money">'.esc_html(stp_euro($b['entschaedigung'])).' <small>pro Monat</small></div><p>Persönliche Entschädigung für mein Stadtratsmandat.</p></article>';
-        if (stripos($text,'Arbeitsbudget')===false) $out.='<article><h2>Mein mandatsbezogenes Arbeitsbudget</h2><div class="c31-money">'.esc_html(stp_euro($b['anspruch'])).' <small>pro Monat</small></div><p>Mein Anteil am Arbeitsbudget der Bunten AG.</p>'.($b['anspruch_stand']?'<p class="c31-note">Stand: '.esc_html($b['anspruch_stand']).'</p>':'').'</article>';
+        if (stripos($text,'Aufwandsentschädigung')===false) $out.='<article><h2>Meine Aufwandsentschädigung</h2><div class="c31-money">'.esc_html(stp_euro($b['entschaedigung'])).' <small>pro Monat</small></div></article>';
+        if (stripos($text,'Arbeitsbudget')===false) $out.='<article><h2>Mein Anteil am Arbeitsbudget der Bunten AG</h2><div class="c31-money">'.esc_html(stp_euro($b['anspruch'])).' <small>pro Monat</small></div>'.($b['anspruch_stand']?'<p class="c31-note">Stand: '.esc_html($b['anspruch_stand']).'</p>':'').'</article>';
         $out.='</div>';
     }
     if (stripos($text,'Nachteilsausgleich')!==false) $reimbursement='';
     $manual=stp_posts('stp_ausgabe');
-    $details=$manual?'<details class="c31-local-expenses"><summary>Separat veröffentlichte Einzelbuchungen</summary><p>Diese Einträge werden nicht zur Buchhaltungssumme hinzugerechnet.</p>'.stp_render_budget().'</details>':'';
+    $details=$manual?'<details class="c31-local-expenses"><summary>Separat veröffentlichte Einzelbuchungen</summary><p>Diese Einträge werden nicht zur Buchhaltungssumme hinzugerechnet.</p>'.stp_render_expenses(true).'</details>':'';
     return $out.'<section class="c31-expenses">'.$html.'</section>'.$reimbursement.$details;
 }
 // Apply new views only inside the new portal template, not on unrelated pages,
@@ -383,6 +409,25 @@ function stp_200_shortcode($pre,$tag,$attr,$match) {
     $map=['stadtrat_arbeit'=>'stp_200_work','stadtrat_themen'=>'stp_200_topics','stadtrat_antraege'=>'stp_200_archive','stadtrat_berichte'=>'stp_200_news','stadtrat_termine'=>'stp_200_calendar','stadtrat_budget'=>'stp_200_budget','stadtrat_start'=>'stp_200_home_activity'];
     if (!isset($map[$tag])) return $pre;
     return $tag==='stadtrat_antraege'?stp_200_archive('antraege'):call_user_func($map[$tag]);
+}
+function stp_200_prune_stock_paragraphs($blocks,$text) {
+    $out=[];
+    foreach ($blocks as $block) {
+        if (stp_200_stock_paragraph($block,$text)) continue;
+        if (!empty($block['innerBlocks']) && isset($block['innerContent']) &&
+            count(array_filter($block['innerContent'],function($part){return $part===null;}))===count($block['innerBlocks'])) {
+            $children=[]; $parts=[]; $i=0;
+            foreach ($block['innerContent'] as $part) {
+                if ($part!==null) {$parts[]=$part; continue;}
+                $remaining=stp_200_prune_stock_paragraphs([$block['innerBlocks'][$i++]],$text);
+                if ($remaining) {$parts[]=null; $children[]=$remaining[0];}
+            }
+            $block['innerBlocks']=$children;
+            $block['innerContent']=$parts;
+        }
+        $out[]=$block;
+    }
+    return $out;
 }
 function stp_200_page_content($id,$key) {
     if (post_password_required($id)) return get_the_password_form($id);
@@ -404,8 +449,14 @@ function stp_200_page_content($id,$key) {
         $content=serialize_blocks($blocks);
         $content.='<p id="ausschuesse">'.stp_200_link('work','Mehr zur Bunten AG und meinen Ausschüssen','c31-link',['stp_view'=>'ausschuesse']).'</p>';
     }
-    if ($key==='work') $content=str_replace(stp_paragraph('Anträge und Anfragen, Reden, Ausschüsse und Berichte aus meiner Arbeit im Nürnberger Stadtrat.'),'',$content);
-    if ($key==='topics') $content=str_replace(stp_paragraph('Anträge und Berichte nach Themen. Die Zuordnung wird redaktionell gepflegt.'),'',$content);
+    $redundant=[
+        'work'=>'Anträge und Anfragen, Reden, Ausschüsse und Berichte aus meiner Arbeit im Nürnberger Stadtrat.',
+        'topics'=>'Anträge und Berichte nach Themen. Die Zuordnung wird redaktionell gepflegt.',
+        'press'=>'Veröffentlichte Pressemitteilungen und Beiträge im Pressespiegel.',
+        'termine'=>'Hier stehen die öffentlichen Termine meiner Stadtratsarbeit, einschließlich Sitzungen, Gesprächen und weiteren mandatsbezogenen Veranstaltungen.',
+        'profil'=>'Schwerpunkte meiner Arbeit im Nürnberger Stadtrat: Transparenz, Bildung, Beteiligung, Mobilität, soziale Stadt, Bürgerrechte und Open Source.',
+    ];
+    if (isset($redundant[$key])) $content=serialize_blocks(stp_200_prune_stock_paragraphs(parse_blocks($content),$redundant[$key]));
     return apply_filters('the_content',$content);
 }
 add_action('init','stp_200_register');

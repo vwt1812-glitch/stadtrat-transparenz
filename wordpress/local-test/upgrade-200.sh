@@ -8,7 +8,7 @@ DEST="${STP_TEST_DIR:-$HOME/stadtrat-wordpress-test}"
 PROJECT=stadtrat-wp-test
 fail(){ echo "Fehler: $*" >&2; exit 1; }
 [[ -d "$DEST" && ! -L "$DEST" && -f "$DEST/.stadtrat-lan-test" && -f "$DEST/compose.yaml" && -f "$DEST/.env" ]] || fail "Keine bestehende LAN-Testinstallation gefunden."
-grep -q 'Version: 2.0.0' "$SOURCE/stadtrat-transparenz.php" || fail "Falscher Quellcode."
+grep -Eq '^ \* Version: 2\.0\.[0-9]+$' "$SOURCE/stadtrat-transparenz.php" || fail "Falscher Quellcode."
 if docker info >/dev/null 2>&1; then DOCKER=(docker); elif sudo docker info >/dev/null; then DOCKER=(sudo docker); else fail "Docker nicht erreichbar."; fi
 compose(){ "${DOCKER[@]}" compose --project-name "$PROJECT" --project-directory "$DEST" --env-file "$DEST/.env" -f "$DEST/compose.yaml" "$@"; }
 wp(){ compose run --rm --no-deps -T cli "$@"; }

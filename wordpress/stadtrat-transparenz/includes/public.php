@@ -186,6 +186,10 @@ function stp_render_budget() {
         ($snapshot?'<div><dt>Ausgaben laut Buchhaltung · '.esc_html((string)$snapshot['year']).'</dt><dd>'.esc_html(stp_euro($snapshot['spent_cents'])).'</dd></div><div><dt>Stand der Buchhaltung</dt><dd>'.esc_html(($snapshot['date']?stp_date_label($snapshot['date']):'Derzeit nicht angegeben')).'</dd></div>':($manual?'<div><dt>Summe veröffentlichter Einzelbuchungen</dt><dd>'.esc_html(stp_euro($spent)).'</dd></div>':'')).
         ($b['geplant']?'<div><dt>Geplante Verwendung</dt><dd>'.esc_html($b['geplant']).'</dd></div>':'').'</dl>';
     $out.='<p class="stp-muted">'.($snapshot?'Die Ausgabensumme stammt aus dem vorhandenen AG-Finanzportal. Veröffentlichte Einzelbuchungen unten sind eine separate redaktionelle Auswahl und werden nicht hinzugerechnet.':'Die Buchhaltungssumme wurde noch nicht übernommen. Veröffentlichte Einzelbuchungen sind keine vollständige Ausgabenbilanz.').'</p></div>';
+    return $out.stp_render_expenses();
+}
+/** The public individual records can also stand alone beside the accounting API. */
+function stp_render_expenses($separate=false) {
     $expenses = stp_dated_posts('stp_ausgabe');
     $url=stp_public_page_url(stp_page_map()['transparenz']??0);
     $years=[];
@@ -196,7 +200,7 @@ function stp_render_budget() {
     krsort($years);
     $year=stp_request_string('ausgabenjahr','alle');
     if ($year!=='alle' && !isset($years[$year])) $year='alle';
-    $out.='<section class="stp-editorial-section stp-expenses" id="ausgaben"><h3>Einzelne Ausgaben</h3>';
+    $out='<section class="stp-editorial-section stp-expenses" id="ausgaben">'.($separate?'':'<h3>Einzelne Ausgaben</h3>');
     if (!$expenses) return $out.'<p>Noch keine einzelnen Buchungen veröffentlicht.</p></section>';
     if ($url && $years) {
         $out.='<nav class="stp-topic-nav" aria-label="Ausgabenjahr">';
@@ -216,7 +220,7 @@ function stp_render_budget() {
         $categories[$category]=($categories[$category]??0)+(int)$amount;
     }
     arsort($categories,SORT_NUMERIC);
-    $out.='<div class="stp-expense-total"><strong>'.esc_html(stp_euro($sum)).'</strong><span>Erfasste Ausgaben · '.esc_html($year==='alle'?'Gesamt':$year).'</span></div>';
+    $out.='<div class="stp-expense-total"><strong>'.esc_html(stp_euro($sum)).'</strong><span>'.($separate?'Summe dieser Einzelbuchungen':'Erfasste Ausgaben').' · '.esc_html($year==='alle'?'Gesamt':$year).'</span></div>';
     if ($unrecorded) $out.='<p class="stp-muted">'.esc_html($unrecorded).' Einträge ohne erfassten Betrag.</p>';
     if ($categories) {
         $out.='<h4>Nach Kategorie</h4><div class="stp-expense-categories">';
