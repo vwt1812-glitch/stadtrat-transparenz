@@ -4,7 +4,8 @@ defined('ABSPATH') || exit;
 function stp_assets() {
     // Alles lokal, keine externen Fonts, JS-Bibliotheken oder Kalender-Requests beim Besucher.
     wp_enqueue_style('stp-portal', STP_URL.'assets/portal.css', [], STP_VERSION);
-    wp_enqueue_style('stp-design-190', STP_URL.'assets/design-190.css', ['stp-portal'], STP_VERSION);
+    if (stp_200_enabled()) wp_enqueue_style('stp-design-200', STP_URL.'assets/design-200.css', ['stp-portal'], STP_VERSION);
+    else wp_enqueue_style('stp-design-190', STP_URL.'assets/design-190.css', ['stp-portal'], STP_VERSION);
     wp_enqueue_script('stp-portal', STP_URL.'assets/portal.js', [], STP_VERSION, true);
 }
 function stp_register_shortcodes() {
@@ -348,9 +349,10 @@ function stp_portal_id() {
 }
 function stp_template_include($template) {
     $id = get_queried_object_id();
-    if (is_page() && get_page_template_slug($id) === 'stp-portal.php') return STP_DIR.'includes/template.php';
+    $portal_template=STP_DIR.'includes/'.(stp_200_enabled()?'template-200.php':'template.php');
+    if (is_page() && get_page_template_slug($id) === 'stp-portal.php') return $portal_template;
     // Nur bei aktiviertem Portal-Layout bleiben zugehörige Einzelansichten im selben Design.
-    if (stp_portal_id() && (is_singular(['stp_antrag','stp_bericht']) ||
-        (is_page() && $id && in_array($id, [(int)get_option('stp_legal_page'), (int)get_option('wp_page_for_privacy_policy')], true)))) return STP_DIR.'includes/template.php';
+    if (stp_portal_id() && (is_singular(['stp_antrag','stp_bericht','stp_dossier']) ||
+        (is_page() && $id && in_array($id, [(int)get_option('stp_legal_page'), (int)get_option('wp_page_for_privacy_policy')], true)))) return $portal_template;
     return $template;
 }

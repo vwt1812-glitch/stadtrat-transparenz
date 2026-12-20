@@ -81,3 +81,34 @@ Nach dem Update lassen sich Seitenstatus und offene Prüfpunkte auslesen:
 cd ~/stadtrat-wordpress-test
 sudo docker compose -p stadtrat-wp-test run --rm --no-deps -T cli eval 'foreach(stp_launch_page_map() as $key=>$id) echo $key." | ".get_post_status($id)." | ".substr_count(get_post_field("post_content",$id),"VOR LIVEGANG:")." Prüfpunkte\n";'
 ```
+
+## Design C3.1 / WordPress 2.0 – vorhandenen LAN-Test aktualisieren
+
+Auf dem Pi im bestehenden Quellcode-Verzeichnis den separaten Branch
+`wordpress-2.0-local` auschecken, dann:
+
+```bash
+bash wordpress/local-test/upgrade-200.sh
+```
+
+Das Skript prüft den bestehenden lokalen Compose-Stack, sichert Datenbank und
+Plugin im privaten Testverzeichnis, prüft die PHP-Syntax, aktiviert das Layout
+und vergleicht bestehende Inhalte, Kalender- und Budget-Stammdaten. Keine
+Neuinstallation, kein neuer Import, keine DNS- oder Produktivänderungen.
+Nur vier neue Dossiers und deren Zuordnungen werden einmalig angelegt. Der
+bisherige Buchhaltungsprovider bleibt aktiviert und verwendet seine eigene API.
+Die Dossiers erscheinen nicht im bisherigen RSS-Feed. Im Menü **Stadtrat →
+Dossiers** Titel, Auszug, Text, Beitragsbild, Sachstand und Hervorhebung pflegen.
+Bei Anträgen und Berichten die zugehörigen Dossiers über die Seitenleiste
+auswählen. Unter **Stadtrat → Bunte AG** Zusammensetzung bearbeiten; unter
+**Budget-Stammdaten** die Angaben zum Nachteilsausgleich.
+
+Nur das Design zurückschalten (Dossiers und übrige Daten bleiben gespeichert):
+
+```bash
+cd ~/stadtrat-wordpress-test
+sudo docker compose -p stadtrat-wp-test run --rm --no-deps -T cli option delete stp_design_200_enabled
+```
+
+Danach kann das 1.9-Layout wieder angesehen werden. Das Design kann mit
+`option update stp_design_200_enabled 1` wieder aktiviert werden.

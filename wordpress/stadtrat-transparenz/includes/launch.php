@@ -352,7 +352,7 @@ function stp_launch_portal_view() {
     if (is_admin()) return false;
     $id=get_queried_object_id();
     return (is_page() && $id && (get_page_template_slug($id)==='stp-portal.php' || (stp_portal_id() && in_array($id,[(int)get_option('stp_legal_page'),(int)get_option('wp_page_for_privacy_policy')],true)))) ||
-        (stp_portal_id() && is_singular(['stp_antrag','stp_bericht']));
+        (stp_portal_id() && is_singular(['stp_antrag','stp_bericht','stp_dossier']));
 }
 function stp_launch_privacy_defaults() {
     if (!stp_launch_portal_view()) return;

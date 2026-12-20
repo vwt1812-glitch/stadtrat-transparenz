@@ -185,6 +185,7 @@ function stp_budget_screen() {
       <tr><th><label for="stp-<?php echo esc_attr($key); ?>"><?php echo esc_html($label); ?></label></th>
       <td><input class="regular-text" name="<?php echo esc_attr($key); ?>" id="stp-<?php echo esc_attr($key); ?>" value="<?php echo esc_attr(in_array($key,['anspruch','entschaedigung','ausgezahlt'],true)?number_format($b[$key]/100,2,',',''):$b[$key]); ?>"></td></tr>
     <?php endforeach; ?>
+    <tr><th><label for="stp-200-reimbursement">Nachteilsausgleich (öffentliche Erläuterung)</label></th><td><textarea class="large-text" rows="3" name="stp_200_reimbursement" id="stp-200-reimbursement"><?php echo esc_textarea(get_option('stp_200_reimbursement','')); ?></textarea><p class="description">Optional: geprüfte Höhe, Voraussetzungen und Gültigkeitsstand. Im Design 2.0 sichtbar.</p></td></tr>
     <tr><th>Buchhaltung</th><td><?php echo esc_html(stp_budget_expense_summary()); ?> · Bei aktivem AG-Budget-Plugin: bestehende öffentliche Summen-API.</td></tr>
     <tr><th>Veröffentlichte Einzelbuchungen</th><td><?php echo esc_html(stp_euro(stp_spent())); ?> (separate redaktionelle Auswahl)</td></tr>
     </tbody></table><?php submit_button(); ?></form></div>
@@ -201,6 +202,7 @@ function stp_budget_action() {
         }
         $data[$key] = in_array($key,['anspruch','entschaedigung','ausgezahlt'],true) ? stp_cents($v) : sanitize_text_field($v);
     }
+    if (isset($_POST['stp_200_reimbursement']) && is_string($_POST['stp_200_reimbursement'])) update_option('stp_200_reimbursement',sanitize_textarea_field(wp_unslash($_POST['stp_200_reimbursement'])),false);
     update_option('stp_budget', $data, false);
     wp_safe_redirect(add_query_arg('stp_done', 'Budget gespeichert.', admin_url('admin.php?page=stp-budget'))); exit;
 }
