@@ -390,6 +390,17 @@ function stp_200_page_content($id,$key) {
     if ($key==='home') return stp_200_home(parse_blocks($content));
     if ($key==='transparenz') {
         $blocks=array_values(array_filter(parse_blocks($content),function($b){return ($b['attrs']['anchor']??'')!=='ausschuesse';}));
+        foreach ($blocks as &$block) {
+            if (($block['attrs']['anchor']??'')!=='transparenz') continue;
+            $inner=$block['innerBlocks']??[];
+            if ($inner && ($inner[0]['blockName']??'')==='core/heading' && html_entity_decode(trim(wp_strip_all_tags($inner[0]['innerHTML']??'')),ENT_QUOTES,'UTF-8')==='Geld & Budget') {
+                // Use serialized inner blocks when removing the redundant stock heading,
+                // leave edited content and its original block markup in the database.
+                array_shift($block['innerBlocks']);
+                foreach ($block['innerContent'] as $index=>$part) if ($part===null) { unset($block['innerContent'][$index]); break; }
+            }
+        }
+        unset($block);
         $content=serialize_blocks($blocks);
         $content.='<p id="ausschuesse">'.stp_200_link('work','Mehr zur Bunten AG und meinen Ausschüssen','c31-link',['stp_view'=>'ausschuesse']).'</p>';
     }
