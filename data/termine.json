@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-21T18:09:34.489Z",
+  "updated": "2026-12-22T00:37:28.933Z",
   "events": [
     {
       "title": "Demokratie und Bürgerbeteiligung FSW Bündnis",
@@ -90,6 +90,13 @@
       "location": "Nürnberg, Rathaus, Fünferplatz 2, Großer Sitzungssaal",
       "start": "2027-02-04T08:30:00.000Z",
       "end": "2027-02-04T09:00:00.000Z",
+      "allDay": false
+    },
+    {
+      "title": "Faschingsumzug",
+      "location": "",
+      "start": "2027-02-06T23:00:00.000Z",
+      "end": "2027-02-07T00:00:00.000Z",
       "allDay": false
     },
     {
