@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-28T19:50:32.524Z",
+  "updated": "2026-12-29T02:48:17.897Z",
   "events": [
     {
       "title": "Vollversammlung AG",
@@ -48,6 +48,13 @@
       "location": "Theresienstraße 5\nNürnberg, Deutschland",
       "start": "2027-01-26T09:00:00.000Z",
       "end": "2027-01-26T12:30:00.000Z",
+      "allDay": false
+    },
+    {
+      "title": "Podcast nb times",
+      "location": "",
+      "start": "2027-01-26T19:30:00.000Z",
+      "end": "2027-01-26T20:30:00.000Z",
       "allDay": false
     },
     {
