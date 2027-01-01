@@ -1,0 +1,172 @@
+name: WordPress – Tests und Plugin-Pakete
+on:
+  pull_request:
+    paths:
+      - "wordpress/**"
+      - ".github/workflows/wordpress.yml"
+  push:
+    branches: [wordpress-migration]
+    paths:
+      - "wordpress/**"
+      - ".github/workflows/wordpress.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: wordpress_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -proot"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: PHP-Syntax prüfen
+        run: find wordpress -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: JavaScript-Syntax prüfen
+        run: node --check wordpress/stadtrat-transparenz/assets/portal.js
+      - name: WordPress-Testinstallation
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar -o "$RUNNER_TEMP/wp-cli.phar"
+          php "$RUNNER_TEMP/wp-cli.phar" --info
+          mkdir -p "$RUNNER_TEMP/wp"
+          wp() { php "$RUNNER_TEMP/wp-cli.phar" --path="$RUNNER_TEMP/wp" "$@"; }
+          wp core download
+          wp config create --dbname=wordpress_test --dbuser=root --dbpass=root --dbhost=127.0.0.1:3306
+          wp core install --url=http://127.0.0.1:8089 --title=Stadtrat-Test --admin_user=stp-test --admin_password='test-only-not-production' --admin_email=test@example.test --skip-email
+          cp -r wordpress/stadtrat-transparenz "$RUNNER_TEMP/wp/wp-content/plugins/"
+          wp plugin activate stadtrat-transparenz
+          wp eval-file "$GITHUB_WORKSPACE/wordpress/tests/integration.php"
+          wp rewrite structure '/%postname%/'
+          wp rewrite flush
+          php -S 127.0.0.1:8089 -t "$RUNNER_TEMP/wp" "$RUNNER_TEMP/wp/index.php" > "$RUNNER_TEMP/wp-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8089/ >/dev/null && break; sleep 1; done
+          for feed in antraege berichte stadtratsarbeit; do
+            curl -fsSL -D "$RUNNER_TEMP/$feed.headers" "http://127.0.0.1:8089/feed/$feed/" -o "$RUNNER_TEMP/$feed.xml"
+            grep -i 'content-type: application/rss+xml' "$RUNNER_TEMP/$feed.headers"
+            python3 -c 'import sys, xml.etree.ElementTree as ET; root=ET.parse(sys.argv[1]).getroot(); assert root.tag=="rss" and root.attrib["version"]=="2.0"; assert len(root.findall("./channel/item"))==int(sys.argv[2])' "$RUNNER_TEMP/$feed.xml" "$(if [ "$feed" = berichte ]; then echo 0; else echo 6; fi)"
+            curl -fsSL "http://127.0.0.1:8089/?feed=$feed" -o "$RUNNER_TEMP/$feed-query.xml"
+            python3 -c 'import sys, xml.etree.ElementTree as ET; assert ET.parse(sys.argv[1]).getroot().tag=="rss"' "$RUNNER_TEMP/$feed-query.xml"
+          done
+      - name: Installierbare ZIPs bauen
+        run: bash wordpress/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stadtrat-wordpress-plugin
+          path: wordpress/dist/stadtrat-transparenz.zip
+
+  lan-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Getrennten lokalen Docker-Teststack installieren
+        env:
+          STP_TEST_DIR: ${{ runner.temp }}/stadtrat-wordpress-test
+          STP_TEST_YES: "1"
+          HOST_PORT: "18765"
+        run: |
+          bash -n wordpress/local-test/setup.sh
+          bash wordpress/local-test/setup.sh
+      - name: Lokalen Bind und Feed prüfen
+        env:
+          STP_TEST_DIR: ${{ runner.temp }}/stadtrat-wordpress-test
+        run: |
+          cd "$STP_TEST_DIR"
+          LAN_IP="$(sed -n 's/^LAN_IP=//p' .env)"
+          export LAN_IP
+          docker inspect --format '{{json .HostConfig.PortBindings}}' "$(docker compose -p stadtrat-wp-test ps -q proxy)" > proxy-bindings.json
+          docker inspect --format '{{json .HostConfig.PortBindings}}' "$(docker compose -p stadtrat-wp-test ps -q wordpress)" > wp-bindings.json
+          docker inspect --format '{{json .HostConfig.PortBindings}}' "$(docker compose -p stadtrat-wp-test ps -q db)" > db-bindings.json
+          python3 - <<'PYTEST'
+          import json, os
+          def bindings(file):
+              return {k:v for k,v in (json.load(open(file)) or {}).items() if v}
+          proxy = bindings('proxy-bindings.json')
+          expected = {'80/tcp':[{'HostIp':os.environ['LAN_IP'], 'HostPort':'18765'}]}
+          assert proxy == expected, proxy
+          assert not bindings('wp-bindings.json')
+          assert not bindings('db-bindings.json')
+          print('Nur private LAN-Bindung vorhanden.')
+          PYTEST
+          docker compose -p stadtrat-wp-test exec -T proxy wget -qO- http://127.0.0.1/feed/stadtratsarbeit/ > feed.xml
+          python3 -c 'import xml.etree.ElementTree as ET; root=ET.parse("feed.xml").getroot(); assert root.tag=="rss"; assert len(root.findall("./channel/item"))==6'
+          docker compose -p stadtrat-wp-test exec -T wordpress php -r '$c=stream_context_create(["http"=>["ignore_errors"=>true]]); file_get_contents("http://proxy/",false,$c); if (!str_contains($http_response_header[0]??"","403")) { fwrite(STDERR,"Nicht-LAN-Quelle wurde nicht gesperrt"); exit(1); } echo "Nicht-LAN-Quelle: HTTP 403\n";'
+      - name: Besucheransicht im Browser prüfen
+        env:
+          STP_TEST_DIR: ${{ runner.temp }}/stadtrat-wordpress-test
+          STP_BROWSER_ARTIFACTS: ${{ runner.temp }}/stadtrat-browser
+        run: |
+          python3 -m venv "$RUNNER_TEMP/stp-browser-venv"
+          source "$RUNNER_TEMP/stp-browser-venv/bin/activate"
+          pip install 'playwright==1.51.0'
+          if ! command -v google-chrome && ! command -v google-chrome-stable; then python -m playwright install --with-deps chromium; fi
+          export STP_TEST_URL="http://$(sed -n 's/^LAN_IP=//p' "$STP_TEST_DIR/.env"):18765"
+          python wordpress/tests/browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stadtrat-design-vorschau
+          path: ${{ runner.temp }}/stadtrat-browser
+          if-no-files-found: ignore
+      - name: Produktionskopie mit synthetischer Budget-Anbindung prüfen
+        env:
+          STP_TEST_DIR: ${{ runner.temp }}/stadtrat-wordpress-test
+          STP_PROD_DIR: ${{ runner.temp }}/stadtrat-wordpress-production
+          STP_PROD_YES: "1"
+          STP_PROD_PORT: "18780"
+        run: |
+          cd "$STP_TEST_DIR"
+          docker compose -p stadtrat-wp-test exec -T wordpress sh -ec 'mkdir -p /var/www/html/wp-content/plugins/ag-budget-transparency; cat > /var/www/html/wp-content/plugins/ag-budget-transparency/ag-budget-transparency.php' < "$GITHUB_WORKSPACE/wordpress/tests/ag-budget-production-fixture.php"
+          docker compose -p stadtrat-wp-test run --rm --no-deps -T cli plugin activate ag-budget-transparency
+          docker compose -p stadtrat-wp-test run --rm --no-deps -T cli option update stp_fixture_spent 543210
+          cd "$GITHUB_WORKSPACE"
+          bash wordpress/production/prepare.sh
+          test -f "$STP_PROD_DIR/.stadtrat-production-ready"
+          test ! -f "$STP_PROD_DIR/.budget-review-required"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18780/)" = 401
+          curl -fsS -D "$RUNNER_TEMP/prod-headers" -u "vorschau:$(cat "$STP_PROD_DIR/.preview-password")" http://127.0.0.1:18780/ > "$RUNNER_TEMP/prod-home"
+          grep -q '5.432,10' "$RUNNER_TEMP/prod-home"
+          grep -q 'og:image' "$RUNNER_TEMP/prod-home"
+          grep -q 'https://lukas.kueffners.de' "$RUNNER_TEMP/prod-home"
+          ! grep -q 'Lokale Vorschau' "$RUNNER_TEMP/prod-home"
+          ! grep -q 'stp_lan_legal=' "$RUNNER_TEMP/prod-home"
+          curl -fsS -u "vorschau:$(cat "$STP_PROD_DIR/.preview-password")" 'http://127.0.0.1:18780/?stp_lan_legal=datenschutz' > "$RUNNER_TEMP/prod-legal-probe"
+          ! grep -q 'Nur lokale Vorschau' "$RUNNER_TEMP/prod-legal-probe"
+          ! grep -q 'Bewerbungen für mein Stadtratsbüro' "$RUNNER_TEMP/prod-legal-probe"
+          grep -i 'x-robots-tag:.*noindex' "$RUNNER_TEMP/prod-headers"
+          curl -fsS -u "vorschau:$(cat "$STP_PROD_DIR/.preview-password")" http://127.0.0.1:18780/feed/stadtratsarbeit/ > "$RUNNER_TEMP/prod-feed.xml"
+          python3 -c 'import sys,xml.etree.ElementTree as ET; assert len(ET.parse(sys.argv[1]).getroot().findall("./channel/item"))==6' "$RUNNER_TEMP/prod-feed.xml"
+          cd "$STP_PROD_DIR"
+          docker compose -p stadtrat-wp-prod exec -T wordpress test ! -f /var/www/html/wp-content/mu-plugins/stp-local-test.php
+          docker compose -p stadtrat-wp-prod run --rm --no-deps -T cli eval 'if (wp_get_environment_type()!=="production" || get_option("blog_public")!=0 || stp_ag_budget_summary()["spent_cents"]!==543210 || get_option("stp_local_test_ready") || !stp_find("stp_bericht","launch-draft:haushalt-2027") || defined("STP_LAN_LEGAL_PREVIEW") || get_post_status(stp_launch_page_map()["datenschutz"])!=="draft") WP_CLI::error("Produktionsprüfung fehlgeschlagen");'
+          bash "$GITHUB_WORKSPACE/wordpress/production/backup.sh"
+          test "$(find "$STP_PROD_DIR/backups" -name database.sql.gz | wc -l)" = 1
+      - name: Produktivkopie aufräumen
+        if: always()
+        env:
+          STP_PROD_DIR: ${{ runner.temp }}/stadtrat-wordpress-production
+        run: |
+          if [ -f "$STP_PROD_DIR/compose.yaml" ]; then
+            cd "$STP_PROD_DIR"
+            docker compose -p stadtrat-wp-prod down -v
+          fi
+      - name: Teststack aufräumen
+        if: always()
+        env:
+          STP_TEST_DIR: ${{ runner.temp }}/stadtrat-wordpress-test
+        run: |
+          if [ -f "$STP_TEST_DIR/compose.yaml" ]; then
+            cd "$STP_TEST_DIR"
+            docker compose -p stadtrat-wp-test down -v
+          fi

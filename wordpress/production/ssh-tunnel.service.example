@@ -1,0 +1,14 @@
+# Pi: only install after configuring a dedicated key/user and verified host key.
+[Unit]
+Description=Mandatswebsite: SSH-Ruecktunnel zu IONOS
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=lukas
+ExecStart=/usr/bin/ssh -NT -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -i /home/lukas/.ssh/stadtrat-tunnel -R 127.0.0.1:18780:127.0.0.1:8780 stadtrat-tunnel@VSERVER_IP
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
